@@ -7,7 +7,7 @@ on:
     tags: ['vanpire-*']
 
 jobs:
-  build-and-smoke:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -32,7 +32,6 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null 2>&1 || true
           "$SDKM" --channel=3 --install "platform-tools" "build-tools;36.0.0" "platforms;android-37.2" "ndk;30.0.16248370" "cmake;4.1.2" || \
           "$SDKM" --install "platform-tools" "build-tools;36.0.0" || true
-          ls $ANDROID_HOME/platforms || true
 
       - name: Cache Gradle
         uses: actions/cache@v4
@@ -57,20 +56,47 @@ jobs:
           path: androidApp/build/outputs/apk/foss/release/*.apk
           if-no-files-found: error
 
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: vanpire-release-apk
+          path: apk
+
+      - name: Host diagnostics
+        run: |
+          echo "--- kvm ---"; ls -l /dev/kvm || echo "no /dev/kvm"
+          echo "--- cpu virt ---"; grep -cE '(vmx|svm)' /proc/cpuinfo || true
+          echo "--- cpus ---"; nproc
+          echo "--- memory ---"; free -m
+          echo "--- disk ---"; df -h /
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          sudo chmod 666 /dev/kvm || true
+          ls -l /dev/kvm || true
 
       - name: Emulator smoke test
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          api-level: 30
+          target: default
           arch: x86_64
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none
           script: ./scripts/ci-smoke.sh
 
       - name: Upload smoke evidence
@@ -80,4 +106,5 @@ jobs:
           name: smoke-evidence
           path: |
             smoke-launch.png
+            smoke-logcat.txt
           if-no-files-found: warn
