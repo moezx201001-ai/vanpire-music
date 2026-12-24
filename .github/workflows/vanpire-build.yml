@@ -107,4 +107,6 @@ jobs:
           path: |
             smoke-launch.png
             smoke-logcat.txt
+            smoke-logcat-after.txt
+            screen-*.png
           if-no-files-found: warn

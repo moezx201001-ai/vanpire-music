@@ -84,6 +84,7 @@ import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
 import com.metrolist.shared.ui.components.LiquidBackground
 import com.metrolist.shared.ui.components.LocalVisualWorkActive
+import com.metrolist.shared.ui.components.rememberLiquidGlassStyle
 import com.metrolist.shared.ui.components.PrefetchPlayerArtwork
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.lyrics.lyricsContrastScrimAlpha
@@ -243,8 +244,9 @@ internal fun PlayerBlurredArtworkBackground(
     isLyricsVisible: Boolean = true,
 ) {
     val density = LocalDensity.current
-    val playerBackgroundBlurRadiusPx = with(density) { 150.dp.toPx() }
-    val lyricsBackgroundBlurRadiusPx = with(density) { 180.dp.toPx() }
+    val glass = rememberLiquidGlassStyle()
+    val playerBackgroundBlurRadiusPx = with(density) { (150.dp * glass.blurScale).toPx() }
+    val lyricsBackgroundBlurRadiusPx = with(density) { (180.dp * glass.blurScale).toPx() }
     BlurredArtworkBackground(
         url = thumbnailUrl,
         modifier = Modifier.fillMaxSize(),

@@ -6018,4 +6018,9 @@
     <string name="remote_api_revoke">Revoke</string>
     <!-- Translators: %1$s is the name of a client. -->
     <string name="remote_api_revoke_message">%1$s is disconnected and can no longer connect. This cannot be undone.</string>
+    <string name="liquid_glass">Liquid Glass</string>
+    <string name="liquid_glass_transparency">Transparency</string>
+    <string name="liquid_glass_transparency_description">How much of what is behind the player and settings panels shows through them.</string>
+    <string name="liquid_glass_strength">Strength</string>
+    <string name="liquid_glass_strength_description">How hard the glass blurs the artwork behind it and how bright its edge highlight is.</string>
 </resources>

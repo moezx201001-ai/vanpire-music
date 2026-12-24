@@ -196,6 +196,28 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                 checked = settings.multilineSongTitles,
             ) { settings.multilineSongTitles = it }
         }
+        group("liquidGlass", stringResource(Res.string.liquid_glass)) {
+            inlineSlider(
+                id = "glassTransparency",
+                title = stringResource(Res.string.liquid_glass_transparency),
+                valueLabel = "${settings.glassTransparency.roundToInt()}${stringResource(Res.string.percent_symbol)}",
+                value = settings.glassTransparency,
+                defaultValue = settings.defaultValue(settings::glassTransparency),
+                range = 0f..100f,
+                steps = 99,
+                description = stringResource(Res.string.liquid_glass_transparency_description),
+            ) { settings.glassTransparency = it }
+            inlineSlider(
+                id = "glassStrength",
+                title = stringResource(Res.string.liquid_glass_strength),
+                valueLabel = "${settings.glassStrength.roundToInt()}${stringResource(Res.string.percent_symbol)}",
+                value = settings.glassStrength,
+                defaultValue = settings.defaultValue(settings::glassStrength),
+                range = 0f..100f,
+                steps = 99,
+                description = stringResource(Res.string.liquid_glass_strength_description),
+            ) { settings.glassStrength = it }
+        }
         if (host.platform == SettingsPlatform.DESKTOP) {
             group("libraryGrid", stringResource(Res.string.library)) {
                 choice(

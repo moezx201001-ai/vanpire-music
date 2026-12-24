@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Smoke test: install the signed release APK, launch it, prove the process survives, capture a frame.
+# Smoke test: install the signed release APK, launch it, prove the process survives, then drive the
+# UI to the screens we want evidence for.
 set -u
 PKG=com.vanpire.music
 APK=$(ls apk/*.apk androidApp/build/outputs/apk/foss/release/*.apk androidApp/build/outputs/apk/*/release/*.apk 2>/dev/null | head -1)
@@ -28,4 +29,15 @@ if grep -q "FATAL EXCEPTION" smoke-logcat.txt; then
   grep -A 40 "FATAL EXCEPTION" smoke-logcat.txt | head -80
   exit 1
 fi
-echo "SMOKE PASS"
+echo "SMOKE PASS: launched"
+
+if command -v python3 >/dev/null 2>&1; then
+  python3 scripts/ci-drive.py || echo "driver reported a problem, continuing"
+  adb logcat -d > smoke-logcat-after.txt 2>/dev/null || true
+  if grep -q "FATAL EXCEPTION" smoke-logcat-after.txt; then
+    echo "SMOKE FAIL: FATAL EXCEPTION while driving the UI"
+    grep -A 40 "FATAL EXCEPTION" smoke-logcat-after.txt | head -80
+    exit 1
+  fi
+fi
+echo "SMOKE DONE"

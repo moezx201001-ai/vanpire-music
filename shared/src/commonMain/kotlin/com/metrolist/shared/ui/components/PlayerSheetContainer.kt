@@ -97,9 +97,20 @@ fun PlayerSheetSurface(
                 }
             },
         )
-    val surfaceColor = if (container == null) color else Color.Transparent
+    val glass = rememberLiquidGlassStyle()
+    val surfaceColor =
+        when {
+            container != null -> Color.Transparent
+            glass.enabled -> glass.tint(color)
+            else -> color
+        }
     val surfaceElevation = if (container == null) elevation else 0.dp
-    val surfaceBorder = if (container == null) border else null
+    val surfaceBorder =
+        when {
+            container != null -> null
+            glass.enabled && border == null -> glass.panelBorder()
+            else -> border
+        }
     if (onClick == null) {
         Surface(
             modifier = surfaceModifier,

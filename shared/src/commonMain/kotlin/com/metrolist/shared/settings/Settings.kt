@@ -816,6 +816,12 @@ class Settings(
 
     var swipeThumbnail by preference(true)
     var swipeSensitivity by preference(73f)
+
+    // Liquid Glass: 0 = solid panels, 100 = as see-through as the readability floor allows.
+    var glassTransparency by preference(45f)
+
+    // Liquid Glass: 0 = flat tint, 100 = heaviest blur and edge highlight.
+    var glassStrength by preference(65f)
     var swipeToSong by preference(SwipeToSongKey, false)
     var swipeToRemoveSong by preference(SwipeToRemoveSongKey, false)
     var swipeToRemoveFromQueue by preference(SwipeToRemoveFromQueueKey, false)

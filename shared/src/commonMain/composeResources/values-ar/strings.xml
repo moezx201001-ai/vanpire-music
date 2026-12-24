@@ -3066,4 +3066,9 @@
         <item quantity="many">جارٍ استيراد %1$s من %2$d قائمة تشغيل. سيجري الاستيراد في الخلفية وستتلقّى إشعارًا عند اكتماله.</item>
         <item quantity="other">جارٍ استيراد %1$s من %2$d قائمة تشغيل. سيجري الاستيراد في الخلفية وستتلقّى إشعارًا عند اكتماله.</item>
     </plurals>
+    <string name="liquid_glass">الزجاج السائل</string>
+    <string name="liquid_glass_transparency">الشفافية</string>
+    <string name="liquid_glass_transparency_description">قد إيه اللي ورا لوحات المشغّل والإعدادات بيبان من خلالها.</string>
+    <string name="liquid_glass_strength">القوة</string>
+    <string name="liquid_glass_strength_description">قد إيه الزجاج بيضبّب الغلاف اللي وراه، وقوة لمعة الحرف.</string>
 </resources>
