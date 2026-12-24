@@ -39,6 +39,7 @@ import com.metrolist.shared.settings.isDesktopMac
 import com.metrolist.shared.settings.normalizeDefaultOpenTab
 import com.metrolist.shared.settings.updateDefaultOpenTab
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.components.LiquidGlassPreview
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -197,6 +198,13 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             ) { settings.multilineSongTitles = it }
         }
         group("liquidGlass", stringResource(Res.string.liquid_glass)) {
+            custom(
+                id = "glassPreview",
+                title = stringResource(Res.string.liquid_glass),
+                description = stringResource(Res.string.liquid_glass_transparency_description),
+            ) {
+                LiquidGlassPreview()
+            }
             inlineSlider(
                 id = "glassTransparency",
                 title = stringResource(Res.string.liquid_glass_transparency),
