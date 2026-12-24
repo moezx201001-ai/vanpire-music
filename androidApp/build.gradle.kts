@@ -338,8 +338,9 @@ android {
             matchingFallbacks += "release"
         }
         debug {
-            applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "@string/app_name_debug"
+            // Keep the release application id in debug so a debug APK installs
+            // as the real app and the CI smoke test exercises the same id.
+            manifestPlaceholders["appLabel"] = "@string/app_name"
         }
     }
 
