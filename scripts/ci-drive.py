@@ -217,13 +217,28 @@ def set_glass(bars, transparency=None, strength=None):
 
 
 def preview_shot(name):
-    """Scroll so the Liquid Glass preview card is fully in view, capture it, then return to the sliders."""
-    for _ in range(2):
-        sh('adb shell input swipe 160 220 160 520 300')
+    """Nudge the page until the preview card is fully on screen, capture it, then go back to the sliders."""
+    for _ in range(6):
+        pill = None
+        for n in raw_nodes():
+            if n['label'] == 'vanpire' and n['y2'] - n['y1'] < 120:
+                pill = n
+                break
+        if pill and pill['y1'] > 90 and pill['y2'] < 560:
+            shot(name)
+            break
+        if pill and pill['y1'] <= 90:
+            sh('adb shell input swipe 160 200 160 380 300')
+        else:
+            sh('adb shell input swipe 160 380 160 200 300')
         time.sleep(0.9)
-    shot(name)
-    for _ in range(2):
-        sh('adb shell input swipe 160 520 160 220 300')
+    else:
+        print('could not centre the preview card')
+        shot(name)
+    for _ in range(6):
+        if find(['Transparency'], 40):
+            return
+        sh('adb shell input swipe 160 520 160 200 300')
         time.sleep(0.9)
 
 
@@ -348,6 +363,9 @@ def main():
     shot('screen-08-miniplayer.png')
     print('miniplayer labels:', labels())
 
+    tap(['Home'], timeout=6)
+    time.sleep(2)
+    shot('screen-08b-home-miniplayer.png')
     hit = None
     for n in raw_nodes():
         if n['label'] and n['y'] > 430 and (n['label'] == played or n['desc'] in ('Collapsed player', 'Open player')):
