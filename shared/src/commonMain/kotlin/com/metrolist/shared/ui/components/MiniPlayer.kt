@@ -94,6 +94,7 @@ import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.settings.MiniPlayerType
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.components.rememberLiquidGlassStyle
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.design.expressive.components.ExpressiveMiniPlayer
@@ -253,8 +254,20 @@ fun MiniPlayer(
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
             ),
     ) {
+        val glass = rememberLiquidGlassStyle()
         Box(modifier = Modifier.fillMaxSize()) {
-            if (useBlur) {
+            if (glass.enabled) {
+                // Wet glass: the artwork smeared hard behind the pill, then a thin fill over it.
+                AsyncImage(
+                    url = song.previewThumbnailUrl,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize().artworkBlur(glass.blurRadius, backgroundColor),
+                    contentScale = ContentScale.Crop,
+                )
+                Box(
+                    modifier = Modifier.fillMaxSize().background(backgroundColor.copy(alpha = glass.fillAlpha)),
+                )
+            } else if (useBlur) {
                 if (!supportsNativeBlur()) {
                     BlurredArtworkBackground(
                         url = song.previewThumbnailUrl,
