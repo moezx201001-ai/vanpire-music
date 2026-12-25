@@ -442,8 +442,8 @@ fun BottomSheet(
                         // With a nearly clear fill the edge has to carry the surface, so the rim and the
                         // specular arc are pushed up rather than the fill.
                         val wash = Color.White.copy(alpha = (sheetGlass.highlightAlpha * 0.14f * fade).coerceIn(0f, 1f))
-                        val rimColor = Color.White.copy(alpha = (0.35f + sheetGlass.rimAlpha * 1.6f).coerceIn(0f, 0.85f) * fade)
-                        val specularColor = Color.White.copy(alpha = (0.45f + sheetGlass.highlightAlpha * 0.9f).coerceIn(0f, 1f) * fade)
+                        val rimColor = Color.White.copy(alpha = (0.60f + sheetGlass.rimAlpha * 1.6f).coerceIn(0f, 0.95f) * fade)
+                        val specularColor = Color.White.copy(alpha = (0.70f + sheetGlass.highlightAlpha * 0.9f).coerceIn(0f, 1f) * fade)
                         drawOutline(outline, wash)
                         drawOutline(outline, rimColor, style = Stroke(1.dp.toPx()))
                         drawRect(

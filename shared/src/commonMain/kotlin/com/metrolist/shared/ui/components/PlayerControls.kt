@@ -139,6 +139,21 @@ data class PlayerControlAction(
 )
 
 @Composable
+/**
+ * Liquid Glass fill for the transport buttons: a thin neutral pane over the blurred artwork instead
+ * of the accent container, so prev, play and next match the rest of the controls. Null when glass is
+ * off, so the caller keeps its own colour.
+ */
+@Composable
+internal fun playerTransportGlassContainerColor(): Color? {
+    if (!rememberLiquidGlassStyle().enabled) return null
+    return if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+        Color.White.copy(alpha = 0.20f)
+    } else {
+        Color.White.copy(alpha = 0.38f)
+    }
+}
+
 internal fun playerInactiveControlContainerColor(): Color {
     // Liquid Glass: every player control is a small glass pane over the blurred artwork, so the
     // fill is a thin neutral rather than a themed container colour.
@@ -456,13 +471,14 @@ fun PlayerPrimaryControls(
                 colors =
                     ButtonDefaults.filledTonalButtonColors(
                         containerColor =
-                            if (usesSolidMonochromePlayerControls() ||
-                                usesAdaptiveMonochromePlayerControls()
-                            ) {
-                                sideButtonContainerColor
-                            } else {
-                                sideButtonContainerColor.copy(alpha = 0.8f)
-                            },
+                            playerTransportGlassContainerColor()
+                                ?: if (usesSolidMonochromePlayerControls() ||
+                                    usesAdaptiveMonochromePlayerControls()
+                                ) {
+                                    sideButtonContainerColor
+                                } else {
+                                    sideButtonContainerColor.copy(alpha = 0.8f)
+                                },
                         contentColor = sideButtonContentColor,
                     ),
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
@@ -487,11 +503,12 @@ fun PlayerPrimaryControls(
                 colors =
                     ButtonDefaults.filledTonalButtonColors(
                         containerColor =
-                            if (usesAdaptiveMonochromePlayerControls()) {
-                                playerAccentContainerColor()
-                            } else {
-                                centerButtonContainerColor
-                            },
+                            playerTransportGlassContainerColor()
+                                ?: if (usesAdaptiveMonochromePlayerControls()) {
+                                    playerAccentContainerColor()
+                                } else {
+                                    centerButtonContainerColor
+                                },
                         contentColor =
                             if (usesAdaptiveMonochromePlayerControls()) {
                                 playerOnAccentContentColor()
@@ -549,13 +566,14 @@ fun PlayerPrimaryControls(
                 colors =
                     ButtonDefaults.filledTonalButtonColors(
                         containerColor =
-                            if (usesSolidMonochromePlayerControls() ||
-                                usesAdaptiveMonochromePlayerControls()
-                            ) {
-                                sideButtonContainerColor
-                            } else {
-                                sideButtonContainerColor.copy(alpha = 0.85f)
-                            },
+                            playerTransportGlassContainerColor()
+                                ?: if (usesSolidMonochromePlayerControls() ||
+                                    usesAdaptiveMonochromePlayerControls()
+                                ) {
+                                    sideButtonContainerColor
+                                } else {
+                                    sideButtonContainerColor.copy(alpha = 0.85f)
+                                },
                         contentColor = sideButtonContentColor,
                     ),
                 contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
