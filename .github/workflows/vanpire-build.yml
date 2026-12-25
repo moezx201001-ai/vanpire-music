@@ -130,5 +130,5 @@ jobs:
             smoke-logcat.txt
             smoke-logcat-after.txt
             screen-*.png
-            gfxinfo.txt
+            gfxinfo*.txt
           if-no-files-found: warn

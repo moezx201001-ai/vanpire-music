@@ -11,6 +11,12 @@ import time
 import xml.etree.ElementTree as ET
 
 PKG = 'com.vanpire.music'
+CHROME = {
+    'home', 'search', 'library', 'back', 'profile', 'history', 'listen together', 'settings',
+    'appearance', 'interface', 'content', 'playback', 'lyrics', 'privacy & security',
+    'open a random item', 'recognize music', 'shuffle', 'speed dial', 'more options',
+    'sign in', 'statistics', 'integrations', 'search settings',
+}
 
 
 def sh(cmd):
@@ -51,7 +57,6 @@ def nodes():
 
 
 def find(candidates, max_len=28):
-    """Return (label, x, y) for the first node that exactly matches a candidate, else a short substring match."""
     current = nodes()
     low = [(l, x, y) for l, x, y in current if len(l) <= max_len]
     for cand in candidates:
@@ -97,41 +102,20 @@ def dump(tag):
                                                              n['x1'], n['y1'], n['x2'], n['y2']))
 
 
-def sliders():
-    return [n for n in raw_nodes() if 'SeekBar' in n['cls'] or 'ProgressBar' in n['cls']]
+def swipe_up():
+    sh('adb shell input swipe 160 520 160 220 300')
+    time.sleep(1.2)
 
 
-def set_slider(bar, fraction):
-    """Tap a point along a slider track we just read from the hierarchy."""
-    x = int(bar['x1'] + (bar['x2'] - bar['x1']) * fraction)
-    y = bar['y']
-    print('slider %s -> fraction %.2f at %d,%d' % (bar['cls'], fraction, x, y))
-    sh('adb shell input tap %d %d' % (x, y))
-    time.sleep(2.0)
-
-
-def scroll_until(candidates, tries=10, max_len=40):
-    for _ in range(tries):
-        if find(candidates, max_len):
-            return True
-        sh('adb shell input swipe 160 520 160 200 300')
-        time.sleep(1.2)
-    return bool(find(candidates, max_len))
-
-
-def goto_settings():
-    """Settings sits behind the Profile icon in the home top bar."""
+def open_settings():
     if find(['Appearance'], 40):
-        print('already in settings')
         return True
     for attempt in range(3):
         if tap(['Profile'], timeout=6):
-            time.sleep(2.5)
-            shot('screen-profile.png')
-            print('profile labels:', labels())
+            time.sleep(2.0)
             if find(['Appearance'], 40):
                 return True
-            if tap(['Settings', 'Preferences', 'More'], timeout=6):
+            if tap(['Settings', 'Preferences'], timeout=6):
                 time.sleep(2.0)
                 if find(['Appearance'], 40):
                     return True
@@ -142,6 +126,84 @@ def goto_settings():
     return False
 
 
+def open_glass():
+    """Appearance page scrolled so the Liquid Glass group and both sliders are on screen."""
+    if not open_settings():
+        return None
+    if not find(['Appearance'], 40):
+        return None
+    if not find(['Transparency'], 40):
+        tap(['Appearance'], timeout=8)
+        time.sleep(1.5)
+    for _ in range(8):
+        bars = glass_bars()
+        if len(bars) == 2:
+            return bars
+        swipe_up()
+    print('could not get both glass sliders on screen')
+    dump('glass-failure')
+    return None
+
+
+def glass_bars():
+    """The two sliders that sit next to the Transparency and Strength labels."""
+    raw = raw_nodes()
+    bars = [n for n in raw if 'SeekBar' in n['cls']]
+    out = []
+    for want in ('Transparency', 'Strength'):
+        lab = None
+        for n in raw:
+            if n['label'].lower().startswith(want.lower()):
+                lab = n
+                break
+        if not lab:
+            continue
+        best = None
+        for b in bars:
+            dy = b['y'] - lab['y']
+            if -40 < dy < 160:
+                if best is None or abs(dy) < abs(best['y'] - lab['y']):
+                    best = b
+        if best:
+            out.append((want, lab, best))
+    return out
+
+
+def set_glass(bars, transparency=None, strength=None):
+    for want, lab, bar in bars:
+        frac = transparency if want == 'Transparency' else strength
+        if frac is None:
+            continue
+        x = int(bar['x1'] + (bar['x2'] - bar['x1']) * frac)
+        print('set %s -> %.2f at %d,%d' % (want, frac, x, bar['y']))
+        sh('adb shell input tap %d %d' % (x, bar['y']))
+        time.sleep(2.0)
+    raw = raw_nodes()
+    shown = [n['label'] for n in raw if n['label'].endswith('%')]
+    print('slider values now:', shown)
+
+
+def measure(tag):
+    """Scroll the library list and read the renderer's own frame stats for that scroll."""
+    sh('adb shell dumpsys gfxinfo %s reset >/dev/null 2>&1' % PKG)
+    for _ in range(6):
+        sh('adb shell input swipe 160 520 160 200 220')
+        time.sleep(0.8)
+    for _ in range(6):
+        sh('adb shell input swipe 160 200 160 520 220')
+        time.sleep(0.8)
+    sh('adb shell dumpsys gfxinfo %s > gfxinfo-%s.txt 2>/dev/null' % (PKG, tag))
+    print('--- gfxinfo %s ---' % tag)
+    print(sh("grep -E 'Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile' gfxinfo-%s.txt" % tag))
+
+
+def to_library():
+    tap(['Back', 'Navigate up', 'Close'], timeout=4)
+    tap(['Back', 'Navigate up', 'Close'], timeout=4)
+    tap(['Home'], timeout=6)
+    tap(['Library'], timeout=8)
+
+
 def main():
     print('--- launching ---')
     sh('adb shell monkey -p %s -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1' % PKG)
@@ -149,7 +211,6 @@ def main():
     shot('screen-01-launch.png')
     print('launch labels:', labels())
 
-    # Onboarding: each step has its own consent button. Declining diagnostics is deliberate.
     tap(['Begin setup', 'Get started'])
     for i in range(12):
         seen = labels()
@@ -163,79 +224,83 @@ def main():
     shot('screen-02-home.png')
     print('home labels:', labels())
 
-    if not goto_settings():
-        print('could not reach settings')
-    shot('screen-03-settings.png')
-    print('settings labels:', labels())
-
-    tap(['Appearance'], timeout=8)
-    shot('screen-04-appearance.png')
-    print('appearance labels:', labels())
-
-    found = scroll_until(['Transparency'], tries=10)
-    print('transparency slider present:', found)
-    shot('screen-05-appearance-glass.png')
+    # Liquid Glass settings page, with both sliders and the preview card.
+    bars = open_glass()
+    shot('screen-03-appearance-glass.png')
     print('glass labels:', labels())
 
-    bars = sliders()
-    for i, b in enumerate(bars):
-        print('bar %d' % i, b['cls'], b['x1'], b['y1'], b['x2'], b['y2'])
-    if len(bars) >= 2:
-        set_slider(bars[0], 0.02)   # transparency near minimum
-        set_slider(bars[1], 0.98)   # strength near maximum
-        shot('screen-06-glass-strong.png')
-        set_slider(bars[0], 0.98)   # transparency near maximum
-        set_slider(bars[1], 0.02)   # strength near minimum
-        shot('screen-07-glass-clear.png')
-        set_slider(bars[0], 0.45)
-        set_slider(bars[1], 0.65)
+    if bars:
+        set_glass(bars, transparency=0.02, strength=0.98)
+        shot('screen-04-glass-strong.png')
+        set_glass(bars, transparency=0.98, strength=0.02)
+        shot('screen-05-glass-clear.png')
+        set_glass(bars, transparency=0.45, strength=0.65)
     else:
-        print('fewer than two sliders visible, skipping the extremes')
+        print('sliders not reachable, skipping the extremes')
 
-    # Library list: scroll it and read the renderer's own frame stats.
-    tap(['Back', 'Navigate up', 'Close'], timeout=4)
-    tap(['Back', 'Navigate up', 'Close'], timeout=4)
-    tap(['Home'], timeout=8)
-    tap(['Library'], timeout=8)
-    shot('screen-08-library.png')
+    # Frame stats for the library list with the blur off, then with it at full strength.
+    to_library()
+    shot('screen-06-library.png')
     print('library labels:', labels())
-    sh('adb shell dumpsys gfxinfo %s reset >/dev/null 2>&1' % PKG)
-    for _ in range(6):
-        sh('adb shell input swipe 160 520 160 200 220')
-        time.sleep(0.8)
-    for _ in range(6):
-        sh('adb shell input swipe 160 200 160 520 220')
-        time.sleep(0.8)
-    sh('adb shell dumpsys gfxinfo %s > gfxinfo.txt 2>/dev/null' % PKG)
-    print('--- gfxinfo ---')
-    print(sh("grep -E 'Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile|Number Missed Vsync' gfxinfo.txt"))
+    bars_off = open_glass()
+    if bars_off:
+        set_glass(bars_off, strength=0.0)
+    to_library()
+    measure('glass-off')
+
+    bars_on = open_glass()
+    if bars_on:
+        set_glass(bars_on, strength=1.0)
+    to_library()
+    measure('glass-full')
 
     # Home -> play something -> mini player and the now-playing sheet, where the glass panels live.
     tap(['Home'], timeout=8)
-    shot('screen-09-home.png')
-    song = tap(['Silent Night', 'Jingle Bell Rock', 'I Saw Mommy Kissing Santa Claus', 'WTF GOIN'], timeout=8)
-    time.sleep(7)
-    shot('screen-10-miniplayer.png')
+    shot('screen-07-home.png')
+    played = None
+    for attempt in range(6):
+        current = raw_nodes()
+        cand = None
+        for n in current:
+            if (n['label'] and 120 < n['y'] < 560 and len(n['label']) > 4
+                    and n['label'].lower() not in CHROME
+                    and ',' not in n['label'] and '•' not in n['label']
+                    and not n['label'].endswith('plays') and '%' not in n['label']):
+                cand = n
+                break
+        if not cand:
+            print('no song row candidate')
+            break
+        print('tap song %r at %d,%d' % (cand['label'], cand['x'], cand['y']))
+        sh('adb shell input tap %d %d' % (cand['x'], cand['y']))
+        time.sleep(6)
+        if find(['Pause', 'Collapsed player', 'Open player', 'Mini player'], 30) or \
+                any(n['label'] == cand['label'] and n['y'] > 430 for n in raw_nodes()):
+            played = cand['label']
+            break
+        print('no playback after tap, trying the next row')
+    print('playing:', played)
+    shot('screen-08-miniplayer.png')
     print('miniplayer labels:', labels())
-    if song:
-        hit = None
+
+    hit = None
+    for n in raw_nodes():
+        if n['label'] and n['y'] > 430 and (n['label'] == played or n['desc'] in ('Collapsed player', 'Open player')):
+            hit = n
+            break
+    if not hit:
         for n in raw_nodes():
-            if n['label'] and n['label'] == song and n['y'] > 430:
+            if n['clickable'] == 'true' and 430 < n['y'] < 600 and n['label']:
                 hit = n
                 break
-        if not hit:
-            for n in raw_nodes():
-                if n['clickable'] == 'true' and 430 < n['y'] < 600 and n['label']:
-                    hit = n
-                    break
-        if hit:
-            print('tap mini player %r at %d,%d' % (hit['label'], hit['x'], hit['y']))
-            sh('adb shell input tap %d %d' % (hit['x'], hit['y']))
-            time.sleep(4)
-        else:
-            print('no mini player node found')
-            dump('miniplayer-failure')
-    shot('screen-11-player.png')
+    if hit:
+        print('tap mini player %r at %d,%d' % (hit['label'], hit['x'], hit['y']))
+        sh('adb shell input tap %d %d' % (hit['x'], hit['y']))
+        time.sleep(4)
+    else:
+        print('no mini player node found')
+        dump('miniplayer-failure')
+    shot('screen-09-player.png')
     print('player labels:', labels())
 
 
