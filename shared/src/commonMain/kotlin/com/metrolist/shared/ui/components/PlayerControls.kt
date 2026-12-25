@@ -138,7 +138,6 @@ data class PlayerControlAction(
     val trailingText: String? = null,
 )
 
-@Composable
 /**
  * Liquid Glass fill for the transport buttons: a thin neutral pane over the blurred artwork instead
  * of the accent container, so prev, play and next match the rest of the controls. Null when glass is
@@ -154,6 +153,7 @@ internal fun playerTransportGlassContainerColor(): Color? {
     }
 }
 
+@Composable
 internal fun playerInactiveControlContainerColor(): Color {
     // Liquid Glass: every player control is a small glass pane over the blurred artwork, so the
     // fill is a thin neutral rather than a themed container colour.
