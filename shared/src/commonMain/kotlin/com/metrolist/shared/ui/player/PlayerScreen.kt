@@ -2154,7 +2154,15 @@ fun PlayerScreen(
                                                     val protectTopActionContrast =
                                                         staticFullscreenArtwork && usesAdaptiveMonochromePlayerControls()
                                                     val topActionContainerColor =
-                                                        if (protectTopActionContrast) {
+                                                        if (playerGlass.enabled) {
+                                                            // Small glass panes over the blurred artwork: a thin
+                                                            // neutral fill, not a themed container colour.
+                                                            if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+                                                                Color.Black.copy(alpha = 0.22f)
+                                                            } else {
+                                                                Color.White.copy(alpha = 0.22f)
+                                                            }
+                                                        } else if (protectTopActionContrast) {
                                                             MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.8f)
                                                         } else if (usesAdaptiveMonochromePlayerControls()) {
                                                             adaptivePlayerControlContainerColor()
