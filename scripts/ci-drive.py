@@ -16,6 +16,8 @@ CHROME = {
     'appearance', 'interface', 'content', 'playback', 'lyrics', 'privacy & security',
     'open a random item', 'recognize music', 'shuffle', 'speed dial', 'more options',
     'sign in', 'statistics', 'integrations', 'search settings',
+    'top results', 'tracks', 'play', 'save', 'more options', 'clear', 'songs', 'videos',
+    'albums', 'artists', 'playlists', 'all', 'top result', 'show all',
 }
 
 
@@ -169,19 +171,49 @@ def glass_bars():
     return out
 
 
+def pct_labels():
+    return [n['label'] for n in raw_nodes() if n['label'].endswith('%')]
+
+
+def drag_track(bar, frac, method='swipe'):
+    x = int(bar['x1'] + (bar['x2'] - bar['x1']) * frac)
+    y = bar['y']
+    if method == 'swipe':
+        sh('adb shell input swipe %d %d %d %d 600' % (bar['x1'] + 4, y, x, y))
+    elif method == 'motionevent':
+        sh('adb shell input motionevent DOWN %d %d' % (bar['x1'] + 4, y))
+        for step in range(1, 6):
+            xx = int(bar['x1'] + 4 + (x - bar['x1'] - 4) * step / 5.0)
+            sh('adb shell input motionevent MOVE %d %d' % (xx, y))
+            time.sleep(0.08)
+        sh('adb shell input motionevent UP %d %d' % (x, y))
+    time.sleep(2.0)
+
+
 def set_glass(bars, transparency=None, strength=None):
+    """Move the glass sliders, trying the input methods that Compose sliders accept."""
+    before = pct_labels()
+    print('slider values before:', before)
     for want, lab, bar in bars:
         frac = transparency if want == 'Transparency' else strength
         if frac is None:
             continue
-        x = int(bar['x1'] + (bar['x2'] - bar['x1']) * frac)
-        # A drag across the track moves a Compose slider reliably; a bare tap does not.
-        print('drag %s -> %.2f from %d to %d at y=%d' % (want, frac, bar['x1'] + 2, x, bar['y']))
-        sh('adb shell input swipe %d %d %d %d 400' % (bar['x1'] + 2, bar['y'], x, bar['y']))
-        time.sleep(2.0)
-    raw = raw_nodes()
-    shown = [n['label'] for n in raw if n['label'].endswith('%')]
-    print('slider values now:', shown)
+        print('slider %s bounds x%d..%d y%d (label at y%d)' % (want, bar['x1'], bar['x2'], bar['y'], lab['y']))
+        for method in ('swipe', 'motionevent'):
+            drag_track(bar, frac, method)
+            now = pct_labels()
+            print('  after %s -> %s' % (method, now))
+            if now != before:
+                break
+        else:
+            # last resort: focus the slider with a tap, then step it with the d-pad
+            sh('adb shell input tap %d %d' % (int((bar['x1'] + bar['x2']) / 2), bar['y']))
+            time.sleep(1.0)
+            for _ in range(30):
+                sh('adb shell input keyevent KEYCODE_DPAD_RIGHT' if frac > 0.5 else 'adb shell input keyevent KEYCODE_DPAD_LEFT')
+            time.sleep(1.5)
+            print('  after d-pad -> %s' % pct_labels())
+    print('slider values after:', pct_labels())
 
 
 def measure(tag):
@@ -278,8 +310,13 @@ def main():
             if not cand:
                 print('no result row candidate')
                 break
-            print('tap result %r at %d,%d' % (cand['label'], cand['x'], cand['y']))
-            sh('adb shell input tap %d %d' % (cand['x'], cand['y']))
+            row = None
+            for n in raw_nodes():
+                if n['clickable'] == 'true' and n['x1'] <= cand['x'] <= n['x2'] and n['y1'] <= cand['y'] <= n['y2']:
+                    row = n
+            target = row or cand
+            print('tap result %r row %s at %d,%d' % (cand['label'], row['label'] if row else None, target['x'], target['y']))
+            sh('adb shell input tap %d %d' % (target['x'], target['y']))
             time.sleep(7)
             if find(['Pause', 'Collapsed player', 'Open player', 'Mini player'], 30) or \
                     any(n['label'] == cand['label'] and n['y'] > 430 for n in raw_nodes()):
