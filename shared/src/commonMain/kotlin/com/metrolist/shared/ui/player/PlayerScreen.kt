@@ -1360,9 +1360,14 @@ fun PlayerScreen(
                                 !uiState.isLyricsVisible && !showActiveLyrics,
                     ) == PlayerLayoutMode.LANDSCAPE
                 }
+            // With Liquid Glass the backdrop is a blurred photograph, so the text is white on it -
+            // the iOS reference never puts brown text on a brown image.
+            val glassTextOnBackdrop = rememberLiquidGlassStyle().enabled
             val textBackgroundColor by animateColorAsState(
                 targetValue =
-                    if (
+                    if (glassTextOnBackdrop) {
+                        Color.White
+                    } else if (
                         isCanvasBackdropVisible ||
                         (
                             usesFullscreenThumbnail && currentSong?.displayThumbnail != null && !uiState.isLyricsVisible &&
@@ -1686,7 +1691,7 @@ fun PlayerScreen(
                                             // 24dp keeps the cover's structure as soft colour blobs; a
                                             // wider radius than half the screen turns it into one flat wash.
                                             blurRadiusPx = with(LocalDensity.current) { 24.dp.toPx() },
-                                            scrimAlpha = 0.12f,
+                                            scrimAlpha = 0.05f,
                                         )
                                     }
                                 } else {
