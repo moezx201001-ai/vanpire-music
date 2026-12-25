@@ -108,42 +108,49 @@ fun Modifier.liquidGlassPanel(
     base: Color,
     shadow: Boolean = true,
 ): Modifier {
-    val filled =
-        this.then(if (shadow) Modifier.shadow(style.shadowElevation, shape, clip = false) else Modifier)
-            .clip(shape)
-            .drawWithCache {
-                val outline = shape.createOutline(size, layoutDirection, this)
-                val fill =
-                    Brush.verticalGradient(
-                        listOf<Color>(
-                            base.copy(alpha = (style.fillAlpha * 0.86f).coerceIn(0f, 1f)),
-                            base.copy(alpha = style.fillAlpha.coerceIn(0f, 1f)),
-                            base.copy(alpha = (style.fillAlpha * 1.08f).coerceIn(0f, 1f)),
-                        ),
-                    )
-                val gloss =
-                    Brush.verticalGradient(listOf<Color>(Color.White.copy(alpha = style.highlightAlpha * 0.55f), Color.White.copy(alpha = style.highlightAlpha * 0.10f), Color.Transparent))
-                val rim =
-                    Brush.verticalGradient(listOf<Color>(Color.White.copy(alpha = style.rimAlpha), Color.White.copy(alpha = style.rimAlpha * 0.22f), Color.White.copy(alpha = style.rimAlpha * 0.55f)))
-                val specularY = 1.dp.toPx()
-                val specularWidth = 1.2.dp.toPx()
-                val specular =
-                    Brush.horizontalGradient(listOf<Color>(Color.Transparent, Color.White.copy(alpha = style.highlightAlpha * 0.75f), Color.White.copy(alpha = style.highlightAlpha), Color.White.copy(alpha = style.highlightAlpha * 0.75f), Color.Transparent))
-                onDrawBehind {
-                    drawOutline(outline, fill)
-                    drawOutline(outline, gloss)
-                    // Soft inner highlight, then the rim light on the outline itself.
-                    drawOutline(outline, rim, style = Stroke(width = 3.dp.toPx()))
-                    drawOutline(outline, rim, style = Stroke(width = 1.dp.toPx()))
-                    // Bright specular line hugging the top edge, faded at both ends.
-                    drawRect(
-                        brush = specular,
-                        topLeft = Offset(size.width * 0.06f, specularY),
-                        size = Size(size.width * 0.88f, specularWidth),
-                    )
-                }
+    val fillTop = base.copy(alpha = (style.fillAlpha * 0.86f).coerceIn(0f, 1f))
+    val fillMiddle = base.copy(alpha = style.fillAlpha.coerceIn(0f, 1f))
+    val fillBottom = base.copy(alpha = (style.fillAlpha * 1.08f).coerceIn(0f, 1f))
+    val glossTop = Color.White.copy(alpha = (style.highlightAlpha * 0.55f).coerceIn(0f, 1f))
+    val glossMid = Color.White.copy(alpha = (style.highlightAlpha * 0.10f).coerceIn(0f, 1f))
+    val rimTop = Color.White.copy(alpha = style.rimAlpha.coerceIn(0f, 1f))
+    val rimMid = Color.White.copy(alpha = (style.rimAlpha * 0.22f).coerceIn(0f, 1f))
+    val rimBottom = Color.White.copy(alpha = (style.rimAlpha * 0.55f).coerceIn(0f, 1f))
+    val specularMid = Color.White.copy(alpha = style.highlightAlpha.coerceIn(0f, 1f))
+    val specularSide = Color.White.copy(alpha = (style.highlightAlpha * 0.75f).coerceIn(0f, 1f))
+    val elevation = style.shadowElevation
+    return this
+        .then(if (shadow) Modifier.shadow(elevation, shape, clip = false) else Modifier)
+        .clip(shape)
+        .drawWithCache {
+            val outline = shape.createOutline(size, layoutDirection, this)
+            val fill = Brush.verticalGradient(0f to fillTop, 0.55f to fillMiddle, 1f to fillBottom)
+            val gloss = Brush.verticalGradient(0f to glossTop, 0.30f to glossMid, 0.62f to Color.Transparent)
+            val rim = Brush.verticalGradient(0f to rimTop, 0.45f to rimMid, 1f to rimBottom)
+            val specular =
+                Brush.horizontalGradient(
+                    0f to Color.Transparent,
+                    0.18f to specularSide,
+                    0.5f to specularMid,
+                    0.82f to specularSide,
+                    1f to Color.Transparent,
+                )
+            val specularY = 1.dp.toPx()
+            val specularWidth = 1.2.dp.toPx()
+            val innerStroke = Stroke(width = 3.dp.toPx())
+            val edgeStroke = Stroke(width = 1.dp.toPx())
+            onDrawBehind {
+                drawOutline(outline, fill)
+                drawOutline(outline, gloss)
+                drawOutline(outline, rim, style = innerStroke)
+                drawOutline(outline, rim, style = edgeStroke)
+                drawRect(
+                    brush = specular,
+                    topLeft = Offset(size.width * 0.06f, specularY),
+                    size = Size(size.width * 0.88f, specularWidth),
+                )
             }
-    return filled
+        }
 }
 
 /**
@@ -153,26 +160,41 @@ fun Modifier.liquidGlassPanel(
 fun Modifier.liquidGlassGloss(
     shape: Shape,
     style: LiquidGlassStyle,
-): Modifier =
-    this.clip(shape).drawWithCache {
+): Modifier {
+    val glossTop = Color.White.copy(alpha = (style.highlightAlpha * 0.45f).coerceIn(0f, 1f))
+    val glossMid = Color.White.copy(alpha = (style.highlightAlpha * 0.08f).coerceIn(0f, 1f))
+    val rimTop = Color.White.copy(alpha = style.rimAlpha.coerceIn(0f, 1f))
+    val rimMid = Color.White.copy(alpha = (style.rimAlpha * 0.18f).coerceIn(0f, 1f))
+    val rimBottom = Color.White.copy(alpha = (style.rimAlpha * 0.50f).coerceIn(0f, 1f))
+    val specularMid = Color.White.copy(alpha = (style.highlightAlpha * 0.90f).coerceIn(0f, 1f))
+    val specularSide = Color.White.copy(alpha = (style.highlightAlpha * 0.70f).coerceIn(0f, 1f))
+    return this.clip(shape).drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
-        val gloss =
-            Brush.verticalGradient(listOf<Color>(Color.White.copy(alpha = style.highlightAlpha * 0.45f), Color.White.copy(alpha = style.highlightAlpha * 0.08f), Color.Transparent))
-        val rim =
-            Brush.verticalGradient(listOf<Color>(Color.White.copy(alpha = style.rimAlpha), Color.White.copy(alpha = style.rimAlpha * 0.18f), Color.White.copy(alpha = style.rimAlpha * 0.50f)))
+        val gloss = Brush.verticalGradient(0f to glossTop, 0.35f to glossMid, 0.65f to Color.Transparent)
+        val rim = Brush.verticalGradient(0f to rimTop, 0.45f to rimMid, 1f to rimBottom)
         val specular =
-            Brush.horizontalGradient(listOf<Color>(Color.Transparent, Color.White.copy(alpha = style.highlightAlpha * 0.7f), Color.White.copy(alpha = style.highlightAlpha * 0.9f), Color.White.copy(alpha = style.highlightAlpha * 0.7f), Color.Transparent))
+            Brush.horizontalGradient(
+                0f to Color.Transparent,
+                0.2f to specularSide,
+                0.5f to specularMid,
+                0.8f to specularSide,
+                1f to Color.Transparent,
+            )
+        val edgeStroke = Stroke(width = 1.dp.toPx())
+        val specularY = 1.dp.toPx()
+        val specularWidth = 1.2.dp.toPx()
         onDrawWithContent {
             drawContent()
             drawOutline(outline, gloss)
-            drawOutline(outline, rim, style = Stroke(width = 1.dp.toPx()))
+            drawOutline(outline, rim, style = edgeStroke)
             drawRect(
                 brush = specular,
-                topLeft = Offset(size.width * 0.10f, 1.dp.toPx()),
-                size = Size(size.width * 0.80f, 1.2.dp.toPx()),
+                topLeft = Offset(size.width * 0.10f, specularY),
+                size = Size(size.width * 0.80f, specularWidth),
             )
         }
     }
+}
 
 /** A glossy circle, used for transport controls and the nav bar's search button. */
 fun Modifier.liquidGlassCircle(
