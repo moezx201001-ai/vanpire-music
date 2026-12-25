@@ -1,5 +1,9 @@
 name: vanpire build
 
+permissions:
+  contents: read
+  actions: read
+
 on:
   workflow_dispatch:
     inputs:
@@ -126,4 +130,5 @@ jobs:
             smoke-logcat.txt
             smoke-logcat-after.txt
             screen-*.png
+            gfxinfo.txt
           if-no-files-found: warn

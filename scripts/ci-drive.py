@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Drive the app with uiautomator so CI can screenshot the screens we care about.
 
-Every tap comes from the live view hierarchy; nothing here guesses coordinates.
+Every tap comes from the live view hierarchy; nothing here guesses coordinates
+except inside a slider track we read from the hierarchy first.
 """
 import re
 import subprocess
@@ -16,7 +17,7 @@ def sh(cmd):
     return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout
 
 
-def nodes():
+def raw_nodes():
     sh('adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1')
     xml = sh('adb shell cat /sdcard/ui.xml')
     out = []
@@ -27,16 +28,25 @@ def nodes():
     for n in root.iter('node'):
         text = (n.get('text') or '').strip()
         desc = (n.get('content-desc') or '').strip()
-        label = text or desc
-        if not label:
-            continue
         b = n.get('bounds') or ''
         m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', b)
         if not m:
             continue
         x1, y1, x2, y2 = map(int, m.groups())
-        out.append((label, (x1 + x2) // 2, (y1 + y2) // 2))
+        out.append({
+            'label': text or desc,
+            'text': text,
+            'desc': desc,
+            'cls': n.get('class') or '',
+            'x': (x1 + x2) // 2,
+            'y': (y1 + y2) // 2,
+            'x1': x1, 'y1': y1, 'x2': x2, 'y2': y2,
+        })
     return out
+
+
+def nodes():
+    return [(n['label'], n['x'], n['y']) for n in raw_nodes() if n['label']]
 
 
 def find(candidates, max_len=28):
@@ -78,14 +88,42 @@ def labels():
     return [l for l, _, _ in nodes()]
 
 
+def deeplink(route, wait=5):
+    print('deeplink metrolist://%s' % route)
+    sh('adb shell am start -a android.intent.action.VIEW -d "metrolist://%s" -p %s' % (route, PKG))
+    time.sleep(wait)
+
+
+def sliders():
+    return [n for n in raw_nodes() if 'SeekBar' in n['cls'] or 'ProgressBar' in n['cls']]
+
+
+def set_slider(bar, fraction):
+    """Tap a point along a slider track we just read from the hierarchy."""
+    x = int(bar['x1'] + (bar['x2'] - bar['x1']) * fraction)
+    y = bar['y']
+    print('slider %s -> fraction %.2f at %d,%d' % (bar['cls'], fraction, x, y))
+    sh('adb shell input tap %d %d' % (x, y))
+    time.sleep(2.0)
+
+
+def scroll_until(candidates, tries=10, max_len=40):
+    for _ in range(tries):
+        if find(candidates, max_len):
+            return True
+        sh('adb shell input swipe 160 520 160 200 300')
+        time.sleep(1.2)
+    return bool(find(candidates, max_len))
+
+
 def main():
     print('--- launching ---')
     sh('adb shell monkey -p %s -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1' % PKG)
-    time.sleep(6)
+    time.sleep(8)
     shot('screen-01-launch.png')
-    print('labels:', labels()[:25])
+    print('launch labels:', labels())
 
-    # Onboarding: six steps, each with its own consent button. Declining diagnostics is deliberate.
+    # Onboarding: each step has its own consent button. Declining diagnostics is deliberate.
     tap(['Begin setup', 'Get started'])
     for i in range(12):
         seen = labels()
@@ -97,30 +135,68 @@ def main():
             break
         shot('screen-onboarding-%02d.png' % (i + 2))
     shot('screen-02-home.png')
-    print('home labels:', labels()[:30])
+    print('home labels:', labels())
 
-    tap(['Settings', 'More', 'Menu'], timeout=8)
+    # Settings via the app's own deep link, so we do not depend on a top-bar icon label.
+    deeplink('settings', wait=6)
     shot('screen-03-settings.png')
-    print('settings labels:', labels()[:30])
+    print('settings labels:', labels())
 
-    tap(['Appearance'], timeout=8)
+    if not tap(['Appearance'], timeout=8):
+        print('appearance entry not found; dumping hierarchy')
+        for n in raw_nodes():
+            print('  node', n['cls'], repr(n['label']), n['x1'], n['y1'], n['x2'], n['y2'])
     shot('screen-04-appearance.png')
-    print('appearance labels:', labels()[:30])
+    print('appearance labels:', labels())
 
-    for _ in range(8):
-        if find(['Transparency'], 40):
-            break
-        sh('adb shell input swipe 160 520 160 180 300')
-        time.sleep(1.2)
-    shot('screen-05-liquid-glass.png')
-    print('liquid glass labels:', labels()[:30])
+    found = scroll_until(['Transparency'], tries=10)
+    print('transparency slider present:', found)
+    shot('screen-05-appearance-glass.png')
+    print('glass labels:', labels())
 
-    # Now playing, where the glass panels live.
-    tap(['Close', 'Back', 'Navigate up'], timeout=4)
-    tap(['Close', 'Back', 'Navigate up'], timeout=4)
-    tap(['Play'], timeout=6)
-    shot('screen-06-player.png')
-    print('player labels:', labels()[:30])
+    bars = sliders()
+    for i, b in enumerate(bars):
+        print('bar %d' % i, b['cls'], b['x1'], b['y1'], b['x2'], b['y2'])
+    if len(bars) >= 2:
+        set_slider(bars[0], 0.02)   # transparency near minimum
+        set_slider(bars[1], 0.98)   # strength near maximum
+        shot('screen-06-glass-strong.png')
+        set_slider(bars[0], 0.98)   # transparency near maximum
+        set_slider(bars[1], 0.02)   # strength near minimum
+        shot('screen-07-glass-clear.png')
+        set_slider(bars[0], 0.45)
+        set_slider(bars[1], 0.65)
+    else:
+        print('fewer than two sliders visible, skipping the extremes')
+
+    # Library list: scroll it and read the renderer's own frame stats.
+    tap(['Close', 'Back', 'Navigate up'], timeout=3)
+    tap(['Close', 'Back', 'Navigate up'], timeout=3)
+    tap(['Library'], timeout=8)
+    shot('screen-08-library.png')
+    print('library labels:', labels())
+    sh('adb shell dumpsys gfxinfo %s reset >/dev/null 2>&1' % PKG)
+    for _ in range(6):
+        sh('adb shell input swipe 160 520 160 200 220')
+        time.sleep(0.8)
+    for _ in range(6):
+        sh('adb shell input swipe 160 200 160 520 220')
+        time.sleep(0.8)
+    sh('adb shell dumpsys gfxinfo %s > gfxinfo.txt 2>/dev/null' % PKG)
+    print('--- gfxinfo ---')
+    print(sh("grep -E 'Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile|Number Missed Vsync|HISTOGRAM' gfxinfo.txt"))
+
+    # Home -> play something -> mini player and the now-playing sheet, where the glass panels live.
+    tap(['Home'], timeout=8)
+    shot('screen-09-home.png')
+    tap(['Silent Night', 'WTF GOIN', 'The Hits'], timeout=8)
+    time.sleep(6)
+    shot('screen-10-miniplayer.png')
+    print('miniplayer labels:', labels())
+    tap(['Collapsed player', 'Open player', 'Play'], timeout=6)
+    time.sleep(3)
+    shot('screen-11-player.png')
+    print('player labels:', labels())
 
 
 if __name__ == '__main__':
