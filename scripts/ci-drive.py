@@ -285,8 +285,17 @@ def main():
 
     # ---- Liquid Glass proof: same two surfaces at both extremes of both sliders ----
 
+    def leave_settings():
+        for _ in range(4):
+            if any(x in labels() for x in ('Home', 'Search', 'Library')):
+                return True
+            sh('adb shell input keyevent KEYCODE_BACK')
+            time.sleep(1.5)
+        return any(x in labels() for x in ('Home', 'Search', 'Library'))
+
     def play_and_capture(tag):
         """Start playback from search, then capture the mini player and the now-playing sheet."""
+        leave_settings()
         if tap(['Search'], timeout=8):
             sh('adb shell input text "christmas"')
             time.sleep(1.0)
