@@ -92,6 +92,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.positionInWindow
 import com.metrolist.shared.ui.utils.supportsNativeBlur
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 
 private object HiddenSheetContentShape : Shape {
     override fun createOutline(
@@ -227,6 +228,10 @@ fun BottomSheet(
     var sheetPosition by remember { mutableStateOf(Offset.Zero) }
     // While the sheet covers the page it must not record itself into the backdrop.
     SideEffect { LiquidGlassBackdrop.frozen = state.progress > 0.35f }
+    DisposableEffect(Unit) {
+        LiquidGlassBackdrop.activeSurfaces += 1
+        onDispose { LiquidGlassBackdrop.activeSurfaces = (LiquidGlassBackdrop.activeSurfaces - 1).coerceAtLeast(0) }
+    }
     val artworkHandoff = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerArtworkHandoff() else null }
     val outlineCache = remember { PlayerSheetOutlineCache() }
     val motionScheme = MaterialTheme.motionScheme

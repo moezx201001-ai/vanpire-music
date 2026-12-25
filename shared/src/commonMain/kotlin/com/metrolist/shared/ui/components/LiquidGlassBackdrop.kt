@@ -115,6 +115,10 @@ fun Modifier.liquidGlassSurface(
     composed {
         val density = LocalDensity.current
         val blurPx = with(density) { style.blurRadius.toPx() }
+        androidx.compose.runtime.DisposableEffect(Unit) {
+            LiquidGlassBackdrop.activeSurfaces += 1
+            onDispose { LiquidGlassBackdrop.activeSurfaces = (LiquidGlassBackdrop.activeSurfaces - 1).coerceAtLeast(0) }
+        }
         var position by remember { mutableStateOf(Offset.Zero) }
 
         // Colourless glass: a neutral wash over the captured backdrop, the artwork supplies the colour.
