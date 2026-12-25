@@ -58,6 +58,8 @@ object LiquidGlassBackdrop {
     var frozen: Boolean = false
     /** Time of the last capture; the backdrop is refreshed on an idle cadence rather than every frame. */
     var lastCaptureNs: Long = 0L
+    /** Glass surfaces currently on screen; when this is zero the host does not capture at all. */
+    var activeSurfaces: Int = 0
     /** One full-screen copy per frame is what makes lists stutter, so refresh on this cadence instead. */
     const val CAPTURE_INTERVAL_NS: Long = 100_000_000L
 }
@@ -79,7 +81,8 @@ fun Modifier.liquidGlassSource(): Modifier =
                 onDrawWithContent {
                     val now = System.nanoTime()
                     val due = now - LiquidGlassBackdrop.lastCaptureNs >= LiquidGlassBackdrop.CAPTURE_INTERVAL_NS
-                    if ((LiquidGlassBackdrop.frozen || !due) && LiquidGlassBackdrop.blurred != null) {
+                    val idle = LiquidGlassBackdrop.activeSurfaces <= 0
+                    if ((LiquidGlassBackdrop.frozen || idle || !due) && LiquidGlassBackdrop.blurred != null) {
                         // Reuse the last capture; the glass backdrop does not need every frame.
                         drawLayer(sharp)
                         return@onDrawWithContent

@@ -81,7 +81,10 @@ fun rememberLiquidGlassStyle(): LiquidGlassStyle {
     // artwork reads straight through it. Without a real blur behind it a panel has to carry its own
     // contrast, so the floor stays high on those devices.
     val minAlpha = if (nativeBlur) 0.05f else 0.55f
-    val fillAlpha = (0.74f - 0.68f * transparency).coerceIn(minAlpha, 0.78f)
+    // Frosted, not see-through: the heavier the blur, the more the fill carries, so text behind the
+    // surface stops being legible instead of ghosting through.
+    val frostFloor = 0.22f + 0.42f * strength
+    val fillAlpha = maxOf((0.74f - 0.68f * transparency).coerceIn(minAlpha, 0.78f), frostFloor)
 
     return LiquidGlassStyle(
         enabled = true,
