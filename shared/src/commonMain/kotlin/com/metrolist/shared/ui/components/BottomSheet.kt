@@ -439,9 +439,11 @@ fun BottomSheet(
                     if (sheetGlass.enabled && progress > 0.55f) {
                         // Gloss wash, rim light and the specular line along the top edge of the expanded sheet.
                         val fade = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f)
-                        val wash = Color.White.copy(alpha = (sheetGlass.highlightAlpha * 0.10f * fade).coerceIn(0f, 1f))
-                        val rimColor = Color.White.copy(alpha = (sheetGlass.rimAlpha * fade).coerceIn(0f, 1f))
-                        val specularColor = Color.White.copy(alpha = (sheetGlass.highlightAlpha * fade).coerceIn(0f, 1f))
+                        // With a nearly clear fill the edge has to carry the surface, so the rim and the
+                        // specular arc are pushed up rather than the fill.
+                        val wash = Color.White.copy(alpha = (sheetGlass.highlightAlpha * 0.14f * fade).coerceIn(0f, 1f))
+                        val rimColor = Color.White.copy(alpha = (0.35f + sheetGlass.rimAlpha * 1.6f).coerceIn(0f, 0.85f) * fade)
+                        val specularColor = Color.White.copy(alpha = (0.45f + sheetGlass.highlightAlpha * 0.9f).coerceIn(0f, 1f) * fade)
                         drawOutline(outline, wash)
                         drawOutline(outline, rimColor, style = Stroke(1.dp.toPx()))
                         drawRect(

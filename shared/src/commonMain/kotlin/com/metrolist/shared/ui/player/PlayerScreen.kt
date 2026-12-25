@@ -1683,8 +1683,10 @@ fun PlayerScreen(
                                         BlurredArtworkBackground(
                                             url = backgroundUrl,
                                             modifier = Modifier.fillMaxSize(),
-                                            blurRadiusPx = with(LocalDensity.current) { 70.dp.toPx() },
-                                            scrimAlpha = 0.30f,
+                                            // 24dp keeps the cover's structure as soft colour blobs; a
+                                            // wider radius than half the screen turns it into one flat wash.
+                                            blurRadiusPx = with(LocalDensity.current) { 24.dp.toPx() },
+                                            scrimAlpha = 0.12f,
                                         )
                                     }
                                 } else {

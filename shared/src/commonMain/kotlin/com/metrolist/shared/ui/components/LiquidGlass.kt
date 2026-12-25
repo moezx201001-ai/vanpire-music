@@ -98,7 +98,8 @@ fun rememberLiquidGlassStyle(): LiquidGlassStyle {
         blurScale = 0.12f + 1.58f * strength,
         fillAlpha = fillAlpha,
         pillFrostAlpha = 0.90f,
-        sheetGlassAlpha = (0.10f + 0.26f * strength).coerceIn(0.10f, 0.36f),
+        // The sheet is nearly clear glass: the border and the specular arc show its edge, not the fill.
+        sheetGlassAlpha = (0.05f + 0.09f * strength).coerceIn(0.05f, 0.14f),
         surfaceAlpha = fillAlpha,
         borderAlpha = 0.10f + 0.30f * strength,
         // Thin glass shows its specular edge much more, thick glass shows a stronger rim.
