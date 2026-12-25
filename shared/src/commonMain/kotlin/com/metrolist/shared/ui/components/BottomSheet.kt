@@ -84,6 +84,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.pow
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.layout.positionInWindow
+import com.metrolist.shared.ui.utils.supportsNativeBlur
 
 private object HiddenSheetContentShape : Shape {
     override fun createOutline(
@@ -215,6 +222,8 @@ fun BottomSheet(
     val density = LocalDensity.current
     val container = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerSheetContainerState() else null }
     val sheetGlass = rememberLiquidGlassStyle()
+    val sheetBlurPx = with(LocalDensity.current) { sheetGlass.blurRadius.toPx() }
+    var sheetPosition by remember { mutableStateOf(Offset.Zero) }
     val artworkHandoff = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerArtworkHandoff() else null }
     val outlineCache = remember { PlayerSheetOutlineCache() }
     val motionScheme = MaterialTheme.motionScheme
@@ -346,7 +355,10 @@ fun BottomSheet(
                         }
                     shadowElevation = if (style != null) style.elevation.toPx() * (1f - state.progress.coerceIn(0f, 0.5f) * 2f) else 0f
                     clip = true
-                }.onGloballyPositioned { container?.coordinates = it }
+                }.onGloballyPositioned {
+                    container?.coordinates = it
+                    sheetPosition = it.positionInWindow()
+                }
                 .drawWithContent {
                     val style = container?.style
                     val bounds = container?.bounds
@@ -362,10 +374,26 @@ fun BottomSheet(
                             ).createOutline(size, layoutDirection, this)
                         }
                     if (morphCollapsedContainer) {
-                        // Expanded, the sheet is thin glass over the blurred artwork rather than an opaque slab.
+                        // Wet glass: the captured page behind this surface, smeared, then a thin fill over it.
+                        val backdrop = LiquidGlassBackdrop.blurred
+                        if (backdrop != null && sheetBlurPx > 0.5f && supportsNativeBlur()) {
+                            val clip = Path().apply { addOutline(outline) }
+                            val origin = LiquidGlassBackdrop.contentOrigin
+                            clipPath(clip) {
+                                translate(left = origin.x - sheetPosition.x, top = origin.y - sheetPosition.y) {
+                                    drawLayer(backdrop)
+                                }
+                            }
+                        }
+                        val collapsedColor =
+                            if (sheetGlass.enabled) {
+                                (style?.color ?: Color.Transparent).copy(alpha = sheetGlass.fillAlpha)
+                            } else {
+                                style?.color ?: Color.Transparent
+                            }
                         val expanded =
                             if (sheetGlass.enabled) expandedColor.copy(alpha = sheetGlass.fillAlpha) else expandedColor
-                        val color = if (style != null) lerp(style.color.copy(alpha = 1f), expanded, progress) else expanded
+                        val color = if (style != null) lerp(collapsedColor, expanded, progress) else expanded
                         drawOutline(outline, color)
                     }
                     // The graphicsLayer above already clips to this outline; clipping again doubles the path mask cost.
