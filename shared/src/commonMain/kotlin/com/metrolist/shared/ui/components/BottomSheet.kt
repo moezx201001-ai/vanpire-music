@@ -40,6 +40,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import com.metrolist.shared.ui.components.rememberLiquidGlassStyle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
