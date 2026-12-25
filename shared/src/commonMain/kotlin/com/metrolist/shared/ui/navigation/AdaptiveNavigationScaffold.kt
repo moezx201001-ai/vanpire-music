@@ -402,7 +402,12 @@ fun <T> AdaptiveNavigationScaffold(
                         .fillMaxWidth()
                         .then(if (desktopRail) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier),
                 ) {
-                    Box(Modifier.fillMaxSize().then(if (floatingBar || slimBar) Modifier.clipToBounds() else Modifier)) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .liquidGlassSource()
+                            .then(if (floatingBar || slimBar) Modifier.clipToBounds() else Modifier),
+                    ) {
                         // Custom navigation layouts use the same content color as a Material surface.
                         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
                     }

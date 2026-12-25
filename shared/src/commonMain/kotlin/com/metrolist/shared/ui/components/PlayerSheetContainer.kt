@@ -85,7 +85,7 @@ fun PlayerSheetSurface(
     val glassSurface = glass.enabled && container == null
     val glassModifier =
         if (glassSurface) {
-            Modifier.liquidGlassPanel(shape, glass, color)
+            Modifier.liquidGlassSurface(shape, glass, color)
         } else {
             Modifier
         }

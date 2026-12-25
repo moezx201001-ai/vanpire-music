@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.liquidGlassGloss
 import com.metrolist.shared.ui.components.liquidGlassPanel
+import com.metrolist.shared.ui.components.liquidGlassSurface
 import com.metrolist.shared.ui.components.rememberLiquidGlassStyle
 
 val LocalFloatingNavBar = compositionLocalOf { false }
@@ -112,7 +113,7 @@ private fun <T> FloatingNavigationBar(
                 Modifier
                     .wrapContentWidth()
                     .height(FloatingBarHeight)
-                    .liquidGlassPanel(CircleShape, glass, MaterialTheme.colorScheme.surface),
+                    .liquidGlassSurface(CircleShape, glass, MaterialTheme.colorScheme.surface),
             shape = CircleShape,
             color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -149,7 +150,7 @@ private fun <T> FloatingNavigationBar(
                 modifier =
                     Modifier
                         .size(FloatingBarHeight)
-                        .liquidGlassPanel(CircleShape, glass, MaterialTheme.colorScheme.surface)
+                        .liquidGlassSurface(CircleShape, glass, MaterialTheme.colorScheme.surface)
                         .then(itemModifier(separateItem.key)),
                 shape = CircleShape,
                 color = Color.Transparent,
