@@ -190,29 +190,29 @@ def drag_track(bar, frac, method='swipe'):
     time.sleep(2.0)
 
 
+def tap_track(bar, frac):
+    span = bar['x2'] - bar['x1']
+    x = int(bar['x1'] + max(0.02, min(0.98, frac)) * span)
+    sh('adb shell input tap %d %d' % (x, bar['y']))
+    time.sleep(1.8)
+    return x
+
+
 def set_glass(bars, transparency=None, strength=None):
-    """Move the glass sliders, trying the input methods that Compose sliders accept."""
+    """Compose sliders here take a tap on the track; drags and the d-pad did nothing."""
     before = pct_labels()
     print('slider values before:', before)
     for want, lab, bar in bars:
         frac = transparency if want == 'Transparency' else strength
         if frac is None:
             continue
-        print('slider %s bounds x%d..%d y%d (label at y%d)' % (want, bar['x1'], bar['x2'], bar['y'], lab['y']))
-        for method in ('swipe', 'motionevent'):
-            drag_track(bar, frac, method)
+        print('slider %s bounds x%d..%d y%d' % (want, bar['x1'], bar['x2'], bar['y']))
+        for f in (frac, 0.15 if frac < 0.5 else 0.85):
+            x = tap_track(bar, f)
             now = pct_labels()
-            print('  after %s -> %s' % (method, now))
+            print('  tap %.2f at x=%d -> %s' % (f, x, now))
             if now != before:
                 break
-        else:
-            # last resort: focus the slider with a tap, then step it with the d-pad
-            sh('adb shell input tap %d %d' % (int((bar['x1'] + bar['x2']) / 2), bar['y']))
-            time.sleep(1.0)
-            for _ in range(30):
-                sh('adb shell input keyevent KEYCODE_DPAD_RIGHT' if frac > 0.5 else 'adb shell input keyevent KEYCODE_DPAD_LEFT')
-            time.sleep(1.5)
-            print('  after d-pad -> %s' % pct_labels())
     print('slider values after:', pct_labels())
 
 
@@ -275,15 +275,17 @@ def main():
     to_library()
     shot('screen-06-library.png')
     print('library labels:', labels())
+    to_library()
+    measure('warmup')
     bars_off = open_glass()
     if bars_off:
-        set_glass(bars_off, strength=0.0)
+        set_glass(bars_off, strength=0.03)
     to_library()
     measure('glass-off')
 
     bars_on = open_glass()
     if bars_on:
-        set_glass(bars_on, strength=1.0)
+        set_glass(bars_on, strength=0.97)
     to_library()
     measure('glass-full')
 
@@ -323,6 +325,12 @@ def main():
                 played = cand['label']
                 break
             print('no playback after tap, trying the next row')
+    if not played:
+        for cand in ('Play', 'Shuffle', 'Play all'):
+            if tap([cand], timeout=4):
+                time.sleep(8)
+                played = cand
+                break
     print('playing:', played)
     shot('screen-08-miniplayer.png')
     print('miniplayer labels:', labels())
