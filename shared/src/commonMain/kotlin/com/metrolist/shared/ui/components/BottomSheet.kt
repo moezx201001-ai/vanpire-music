@@ -372,31 +372,15 @@ fun BottomSheet(
                     if (sheetGlass.enabled && progress > 0.55f) {
                         // Gloss wash, rim light and the specular line along the top edge of the expanded sheet.
                         val fade = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f)
-                        val gloss =
-                            Brush.verticalGradient(
-                                0f to Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.35f * fade),
-                                0.35f to Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.07f * fade),
-                                0.7f to Color.Transparent,
-                            )
-                        val rim =
-                            Brush.verticalGradient(
-                                0f to Color.White.copy(alpha = sheetGlass.rimAlpha * fade),
-                                0.5f to Color.White.copy(alpha = sheetGlass.rimAlpha * 0.2f * fade),
-                                1f to Color.White.copy(alpha = sheetGlass.rimAlpha * 0.5f * fade),
-                            )
-                        drawOutline(outline, gloss)
-                        drawOutline(outline, rim, style = Stroke(1.dp.toPx()))
+                        val wash = Color.White.copy(alpha = (sheetGlass.highlightAlpha * 0.10f * fade).coerceIn(0f, 1f))
+                        val rimColor = Color.White.copy(alpha = (sheetGlass.rimAlpha * fade).coerceIn(0f, 1f))
+                        val specularColor = Color.White.copy(alpha = (sheetGlass.highlightAlpha * fade).coerceIn(0f, 1f))
+                        drawOutline(outline, wash)
+                        drawOutline(outline, rimColor, style = Stroke(1.dp.toPx()))
                         drawRect(
-                            brush =
-                                Brush.horizontalGradient(
-                                    0f to Color.Transparent,
-                                    0.25f to Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.8f * fade),
-                                    0.5f to Color.White.copy(alpha = sheetGlass.highlightAlpha * fade),
-                                    0.75f to Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.8f * fade),
-                                    1f to Color.Transparent,
-                                ),
-                            topLeft = Offset(size.width * 0.05f, 1.dp.toPx()),
-                            size = Size(size.width * 0.9f, 1.2.dp.toPx()),
+                            color = specularColor,
+                            topLeft = Offset(size.width * 0.08f, 1.dp.toPx()),
+                            size = Size(size.width * 0.84f, 1.2.dp.toPx()),
                         )
                     }
                     if (style?.border != null && bounds != null && progress < 1f) {
