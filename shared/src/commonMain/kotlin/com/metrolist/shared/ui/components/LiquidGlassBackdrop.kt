@@ -56,6 +56,10 @@ object LiquidGlassBackdrop {
     var blurRadiusPx: Float = 0f
     /** When true the host stops re-recording, so a full-screen surface cannot sample itself. */
     var frozen: Boolean = false
+    /** Time of the last capture; the backdrop is refreshed on an idle cadence rather than every frame. */
+    var lastCaptureNs: Long = 0L
+    /** One full-screen copy per frame is what makes lists stutter, so refresh on this cadence instead. */
+    const val CAPTURE_INTERVAL_NS: Long = 100_000_000L
 }
 
 /**
@@ -73,10 +77,14 @@ fun Modifier.liquidGlassSource(): Modifier =
         this.onGloballyPositioned { LiquidGlassBackdrop.contentOrigin = it.positionInWindow() }
             .drawWithCache {
                 onDrawWithContent {
-                    if (LiquidGlassBackdrop.frozen && LiquidGlassBackdrop.blurred != null) {
+                    val now = System.nanoTime()
+                    val due = now - LiquidGlassBackdrop.lastCaptureNs >= LiquidGlassBackdrop.CAPTURE_INTERVAL_NS
+                    if ((LiquidGlassBackdrop.frozen || !due) && LiquidGlassBackdrop.blurred != null) {
+                        // Reuse the last capture; the glass backdrop does not need every frame.
                         drawLayer(sharp)
                         return@onDrawWithContent
                     }
+                    LiquidGlassBackdrop.lastCaptureNs = now
                     sharp.record { this@onDrawWithContent.drawContent() }
                     drawLayer(sharp)
                     val radius = LiquidGlassBackdrop.blurRadiusPx

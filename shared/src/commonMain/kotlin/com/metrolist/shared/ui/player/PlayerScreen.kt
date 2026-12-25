@@ -1792,6 +1792,7 @@ fun PlayerScreen(
                                         }
 
                                         if (
+                                            !playerGlass.enabled &&
                                             !showFullscreenThumbnailBackground &&
                                             gradientColorStops.isNotEmpty() &&
                                             (
@@ -1799,6 +1800,8 @@ fun PlayerScreen(
                                                     playerBackground == PlayerBackgroundStyle.ANIMATED_GRADIENT
                                             )
                                         ) {
+                                            // With glass on, this palette wash would leave the glass nothing to smear
+                                            // but a flat colour, so it is skipped.
                                             val stops =
                                                 rememberAnimatedGradientStops(
                                                     gradientColorStops = gradientColorStops,
