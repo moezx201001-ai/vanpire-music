@@ -112,6 +112,12 @@ def swipe_up():
 def open_settings():
     if find(['Appearance'], 40):
         return True
+    # Get back to a main screen first: the Profile icon only exists in the home top bar.
+    for _ in range(4):
+        if any(x in labels() for x in ('Home', 'Search', 'Library')):
+            break
+        sh('adb shell input keyevent KEYCODE_BACK')
+        time.sleep(1.2)
     for attempt in range(3):
         if tap(['Profile'], timeout=6):
             time.sleep(2.0)
