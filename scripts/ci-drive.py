@@ -383,9 +383,22 @@ def main():
             # tap the left side of the bar, over the title, so we open the sheet instead of toggling play
             hit = dict(hit, x=hit['x1'] + 55)
     if hit:
-        print('tap mini player %r at %d,%d' % (hit['label'], hit['x'], hit['y']))
-        sh('adb shell input tap %d %d' % (hit['x'], hit['y']))
-        time.sleep(4)
+        print('mini player bar at %d,%d w=%d' % (hit['x'], hit['y'], hit['x2'] - hit['x1']))
+        points = [(60, hit['y']), (160, hit['y']), (160, hit['y1'] + 12)]
+        for i, (x, y) in enumerate(points):
+            sh('adb shell input tap %d %d' % (x, y))
+            time.sleep(3.5)
+            shot('screen-09-player-%d.png' % (i + 1))
+            labs = labels()
+            print('after tap %d,%d: %s' % (x, y, labs[:18]))
+            if any(l in labs for l in ('Queue', 'Lyrics', 'Up next', 'Related')):
+                print('sheet opened')
+                break
+        else:
+            sh('adb shell input swipe 160 600 160 320 350')
+            time.sleep(3.5)
+            shot('screen-09-player-4.png')
+            print('after swipe up:', labels()[:18])
     else:
         print('no mini player node found')
         dump('miniplayer-failure')
