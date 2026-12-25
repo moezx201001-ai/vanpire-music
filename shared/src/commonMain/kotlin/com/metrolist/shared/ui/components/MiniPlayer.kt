@@ -265,7 +265,7 @@ fun MiniPlayer(
                     contentScale = ContentScale.Crop,
                 )
                 Box(
-                    modifier = Modifier.fillMaxSize().background(backgroundColor.copy(alpha = glass.fillAlpha)),
+                    modifier = Modifier.fillMaxSize().background(glass.neutralFill.copy(alpha = glass.fillAlpha)),
                 )
             } else if (useBlur) {
                 if (!supportsNativeBlur()) {

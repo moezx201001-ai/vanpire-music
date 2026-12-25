@@ -54,6 +54,8 @@ object LiquidGlassBackdrop {
     var blurred: GraphicsLayer? = null
     var contentOrigin: Offset = Offset.Zero
     var blurRadiusPx: Float = 0f
+    /** When true the host stops re-recording, so a full-screen surface cannot sample itself. */
+    var frozen: Boolean = false
 }
 
 /**
@@ -71,6 +73,10 @@ fun Modifier.liquidGlassSource(): Modifier =
         this.onGloballyPositioned { LiquidGlassBackdrop.contentOrigin = it.positionInWindow() }
             .drawWithCache {
                 onDrawWithContent {
+                    if (LiquidGlassBackdrop.frozen && LiquidGlassBackdrop.blurred != null) {
+                        drawLayer(sharp)
+                        return@onDrawWithContent
+                    }
                     sharp.record { this@onDrawWithContent.drawContent() }
                     drawLayer(sharp)
                     val radius = LiquidGlassBackdrop.blurRadiusPx
@@ -100,8 +106,10 @@ fun Modifier.liquidGlassSurface(
         val blurPx = with(density) { style.blurRadius.toPx() }
         var position by remember { mutableStateOf(Offset.Zero) }
 
-        val fillTop = fallback.copy(alpha = (style.fillAlpha * 0.90f).coerceIn(0f, 1f))
-        val fillBottom = fallback.copy(alpha = (style.fillAlpha * 1.05f).coerceIn(0f, 1f))
+        // Colourless glass: a neutral wash over the captured backdrop, the artwork supplies the colour.
+        val glassTint = style.neutralFill
+        val fillTop = glassTint.copy(alpha = (style.fillAlpha * 0.90f).coerceIn(0f, 1f))
+        val fillBottom = glassTint.copy(alpha = (style.fillAlpha * 1.05f).coerceIn(0f, 1f))
         val glossTop = Color.White.copy(alpha = (style.highlightAlpha * 0.55f).coerceIn(0f, 1f))
         val glossMid = Color.White.copy(alpha = (style.highlightAlpha * 0.10f).coerceIn(0f, 1f))
         val borderTop = Color.White.copy(alpha = (0.30f + 0.50f * style.highlightAlpha).coerceIn(0f, 0.95f))

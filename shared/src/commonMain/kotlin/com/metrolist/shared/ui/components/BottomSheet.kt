@@ -91,6 +91,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.positionInWindow
 import com.metrolist.shared.ui.utils.supportsNativeBlur
+import androidx.compose.runtime.SideEffect
 
 private object HiddenSheetContentShape : Shape {
     override fun createOutline(
@@ -224,6 +225,8 @@ fun BottomSheet(
     val sheetGlass = rememberLiquidGlassStyle()
     val sheetBlurPx = with(LocalDensity.current) { sheetGlass.blurRadius.toPx() }
     var sheetPosition by remember { mutableStateOf(Offset.Zero) }
+    // While the sheet covers the page it must not record itself into the backdrop.
+    SideEffect { LiquidGlassBackdrop.frozen = state.progress > 0.35f }
     val artworkHandoff = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerArtworkHandoff() else null }
     val outlineCache = remember { PlayerSheetOutlineCache() }
     val motionScheme = MaterialTheme.motionScheme
@@ -387,12 +390,16 @@ fun BottomSheet(
                         }
                         val collapsedColor =
                             if (sheetGlass.enabled) {
-                                (style?.color ?: Color.Transparent).copy(alpha = sheetGlass.fillAlpha)
+                                sheetGlass.neutralFill.copy(alpha = sheetGlass.fillAlpha)
                             } else {
                                 style?.color ?: Color.Transparent
                             }
                         val expanded =
-                            if (sheetGlass.enabled) expandedColor.copy(alpha = sheetGlass.fillAlpha) else expandedColor
+                            if (sheetGlass.enabled) {
+                                sheetGlass.neutralFill.copy(alpha = sheetGlass.fillAlpha)
+                            } else {
+                                expandedColor
+                            }
                         val color = if (style != null) lerp(collapsedColor, expanded, progress) else expanded
                         drawOutline(outline, color)
                     }

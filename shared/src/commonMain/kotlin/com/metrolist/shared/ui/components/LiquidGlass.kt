@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -50,6 +51,7 @@ import com.metrolist.shared.ui.utils.supportsNativeBlur
 data class LiquidGlassStyle(
     val enabled: Boolean,
     val blurRadius: Dp,
+    val neutralFill: Color,
     val blurScale: Float,
     val fillAlpha: Float,
     val surfaceAlpha: Float,
@@ -70,7 +72,10 @@ fun rememberLiquidGlassStyle(): LiquidGlassStyle {
     val nativeBlur = supportsNativeBlur()
 
     // Strength is the blur radius itself: a mild frost at the bottom of the range, a heavy smear at the top.
-    val blurRadius = (2f + 38f * strength).dp
+    val blurRadius = (4f + 60f * strength).dp
+    // iOS glass is colourless: the colour comes from the backdrop, never from the surface itself.
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val neutralFill = if (dark) Color.Black else Color.White
 
     // Transparency is the fill: milky at the bottom of the range, nearly clear glass at the top, so the
     // artwork reads straight through it. Without a real blur behind it a panel has to carry its own
@@ -81,6 +86,7 @@ fun rememberLiquidGlassStyle(): LiquidGlassStyle {
     return LiquidGlassStyle(
         enabled = true,
         blurRadius = blurRadius,
+        neutralFill = neutralFill,
         // The artwork backdrop scales with strength: 0.12x is a light frost, 1.7x is a heavy smear.
         blurScale = 0.12f + 1.58f * strength,
         fillAlpha = fillAlpha,
