@@ -373,14 +373,14 @@ fun BottomSheet(
                         // Gloss wash, rim light and the specular line along the top edge of the expanded sheet.
                         val alpha = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f)
                         val gloss =
-                            Brush.verticalGradient(listOf(Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.35f * alpha), Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.07f * alpha), Color.Transparent))
+                            Brush.verticalGradient(listOf<Color>(Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.35f * alpha), Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.07f * alpha), Color.Transparent))
                         val rim =
-                            Brush.verticalGradient(listOf(Color.White.copy(alpha = sheetGlass.rimAlpha * alpha), Color.White.copy(alpha = sheetGlass.rimAlpha * 0.2f * alpha), Color.White.copy(alpha = sheetGlass.rimAlpha * 0.5f * alpha)))
+                            Brush.verticalGradient(listOf<Color>(Color.White.copy(alpha = sheetGlass.rimAlpha * alpha), Color.White.copy(alpha = sheetGlass.rimAlpha * 0.2f * alpha), Color.White.copy(alpha = sheetGlass.rimAlpha * 0.5f * alpha)))
                         drawOutline(outline, gloss)
                         drawOutline(outline, rim, style = Stroke(1.dp.toPx()))
                         drawRect(
                             brush =
-                                Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.8f * alpha), Color.White.copy(alpha = sheetGlass.highlightAlpha * alpha), Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.8f * alpha), Color.Transparent)),
+                                Brush.horizontalGradient(listOf<Color>(Color.Transparent, Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.8f * alpha), Color.White.copy(alpha = sheetGlass.highlightAlpha * alpha), Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.8f * alpha), Color.Transparent)),
                             topLeft = Offset(size.width * 0.05f, 1.dp.toPx()),
                             size = Size(size.width * 0.9f, 1.2.dp.toPx()),
                         )

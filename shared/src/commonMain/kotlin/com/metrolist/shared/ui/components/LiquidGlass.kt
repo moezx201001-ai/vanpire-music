@@ -115,20 +115,20 @@ fun Modifier.liquidGlassPanel(
                 val outline = shape.createOutline(size, layoutDirection, this)
                 val fill =
                     Brush.verticalGradient(
-                        listOf(
+                        listOf<Color>(
                             base.copy(alpha = (style.fillAlpha * 0.86f).coerceIn(0f, 1f)),
                             base.copy(alpha = style.fillAlpha.coerceIn(0f, 1f)),
                             base.copy(alpha = (style.fillAlpha * 1.08f).coerceIn(0f, 1f)),
                         ),
                     )
                 val gloss =
-                    Brush.verticalGradient(listOf(Color.White.copy(alpha = style.highlightAlpha * 0.55f), Color.White.copy(alpha = style.highlightAlpha * 0.10f), Color.Transparent))
+                    Brush.verticalGradient(listOf<Color>(Color.White.copy(alpha = style.highlightAlpha * 0.55f), Color.White.copy(alpha = style.highlightAlpha * 0.10f), Color.Transparent))
                 val rim =
-                    Brush.verticalGradient(listOf(Color.White.copy(alpha = style.rimAlpha), Color.White.copy(alpha = style.rimAlpha * 0.22f), Color.White.copy(alpha = style.rimAlpha * 0.55f)))
+                    Brush.verticalGradient(listOf<Color>(Color.White.copy(alpha = style.rimAlpha), Color.White.copy(alpha = style.rimAlpha * 0.22f), Color.White.copy(alpha = style.rimAlpha * 0.55f)))
                 val specularY = 1.dp.toPx()
                 val specularWidth = 1.2.dp.toPx()
                 val specular =
-                    Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = style.highlightAlpha * 0.75f), Color.White.copy(alpha = style.highlightAlpha), Color.White.copy(alpha = style.highlightAlpha * 0.75f), Color.Transparent))
+                    Brush.horizontalGradient(listOf<Color>(Color.Transparent, Color.White.copy(alpha = style.highlightAlpha * 0.75f), Color.White.copy(alpha = style.highlightAlpha), Color.White.copy(alpha = style.highlightAlpha * 0.75f), Color.Transparent))
                 onDrawBehind {
                     drawOutline(outline, fill)
                     drawOutline(outline, gloss)
@@ -157,11 +157,11 @@ fun Modifier.liquidGlassGloss(
     this.clip(shape).drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)
         val gloss =
-            Brush.verticalGradient(listOf(Color.White.copy(alpha = style.highlightAlpha * 0.45f), Color.White.copy(alpha = style.highlightAlpha * 0.08f), Color.Transparent))
+            Brush.verticalGradient(listOf<Color>(Color.White.copy(alpha = style.highlightAlpha * 0.45f), Color.White.copy(alpha = style.highlightAlpha * 0.08f), Color.Transparent))
         val rim =
-            Brush.verticalGradient(listOf(Color.White.copy(alpha = style.rimAlpha), Color.White.copy(alpha = style.rimAlpha * 0.18f), Color.White.copy(alpha = style.rimAlpha * 0.50f)))
+            Brush.verticalGradient(listOf<Color>(Color.White.copy(alpha = style.rimAlpha), Color.White.copy(alpha = style.rimAlpha * 0.18f), Color.White.copy(alpha = style.rimAlpha * 0.50f)))
         val specular =
-            Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = style.highlightAlpha * 0.7f), Color.White.copy(alpha = style.highlightAlpha * 0.9f), Color.White.copy(alpha = style.highlightAlpha * 0.7f), Color.Transparent))
+            Brush.horizontalGradient(listOf<Color>(Color.Transparent, Color.White.copy(alpha = style.highlightAlpha * 0.7f), Color.White.copy(alpha = style.highlightAlpha * 0.9f), Color.White.copy(alpha = style.highlightAlpha * 0.7f), Color.Transparent))
         onDrawWithContent {
             drawContent()
             drawOutline(outline, gloss)
