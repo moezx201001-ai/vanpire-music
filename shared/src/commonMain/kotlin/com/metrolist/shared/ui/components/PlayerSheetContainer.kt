@@ -81,6 +81,8 @@ fun PlayerSheetSurface(
         }
     SideEffect { container?.style = style }
     val shape = remember(style) { style.shape(0f) }
+    val glass = rememberLiquidGlassStyle()
+    val glassSurface = glass.enabled && container == null
     val glassModifier =
         if (glassSurface) {
             Modifier.liquidGlassPanel(shape, glass, color)
@@ -103,8 +105,6 @@ fun PlayerSheetSurface(
                 }
             },
         )
-    val glass = rememberLiquidGlassStyle()
-    val glassSurface = glass.enabled && container == null
     val surfaceColor =
         when {
             container != null -> Color.Transparent
