@@ -216,6 +216,17 @@ def set_glass(bars, transparency=None, strength=None):
     print('slider values after:', pct_labels())
 
 
+def preview_shot(name):
+    """Scroll so the Liquid Glass preview card is fully in view, capture it, then return to the sliders."""
+    for _ in range(2):
+        sh('adb shell input swipe 160 220 160 520 300')
+        time.sleep(0.9)
+    shot(name)
+    for _ in range(2):
+        sh('adb shell input swipe 160 520 160 220 300')
+        time.sleep(0.9)
+
+
 def measure(tag):
     """Scroll the library list and read the renderer's own frame stats for that scroll."""
     sh('adb shell dumpsys gfxinfo %s reset >/dev/null 2>&1' % PKG)
@@ -263,10 +274,12 @@ def main():
     print('glass labels:', labels())
 
     if bars:
-        set_glass(bars, transparency=0.02, strength=0.98)
-        shot('screen-04-glass-strong.png')
-        set_glass(bars, transparency=0.98, strength=0.02)
-        shot('screen-05-glass-clear.png')
+        set_glass(bars, transparency=0.15, strength=0.90)
+        preview_shot('screen-04-glass-strong.png')
+        bars = open_glass()
+        set_glass(bars, transparency=0.85, strength=0.10)
+        preview_shot('screen-05-glass-clear.png')
+        bars = open_glass()
         set_glass(bars, transparency=0.45, strength=0.65)
     else:
         print('sliders not reachable, skipping the extremes')
@@ -279,13 +292,13 @@ def main():
     measure('warmup')
     bars_off = open_glass()
     if bars_off:
-        set_glass(bars_off, strength=0.03)
+        set_glass(bars_off, strength=0.15)
     to_library()
     measure('glass-off')
 
     bars_on = open_glass()
     if bars_on:
-        set_glass(bars_on, strength=0.97)
+        set_glass(bars_on, strength=0.85)
     to_library()
     measure('glass-full')
 
@@ -341,10 +354,13 @@ def main():
             hit = n
             break
     if not hit:
+        best = 0
         for n in raw_nodes():
-            if n['clickable'] == 'true' and 430 < n['y'] < 600 and n['label']:
+            width = n['x2'] - n['x1']
+            if (n['clickable'] == 'true' and n['y1'] >= 500 and n['y2'] <= 630
+                    and width >= 240 and width > best):
                 hit = n
-                break
+                best = width
     if hit:
         print('tap mini player %r at %d,%d' % (hit['label'], hit['x'], hit['y']))
         sh('adb shell input tap %d %d' % (hit['x'], hit['y']))
