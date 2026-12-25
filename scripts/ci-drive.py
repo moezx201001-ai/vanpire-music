@@ -175,8 +175,9 @@ def set_glass(bars, transparency=None, strength=None):
         if frac is None:
             continue
         x = int(bar['x1'] + (bar['x2'] - bar['x1']) * frac)
-        print('set %s -> %.2f at %d,%d' % (want, frac, x, bar['y']))
-        sh('adb shell input tap %d %d' % (x, bar['y']))
+        # A drag across the track moves a Compose slider reliably; a bare tap does not.
+        print('drag %s -> %.2f from %d to %d at y=%d' % (want, frac, bar['x1'] + 2, x, bar['y']))
+        sh('adb shell input swipe %d %d %d %d 400' % (bar['x1'] + 2, bar['y'], x, bar['y']))
         time.sleep(2.0)
     raw = raw_nodes()
     shown = [n['label'] for n in raw if n['label'].endswith('%')]
@@ -258,27 +259,33 @@ def main():
     tap(['Home'], timeout=8)
     shot('screen-07-home.png')
     played = None
-    for attempt in range(6):
-        current = raw_nodes()
-        cand = None
-        for n in current:
-            if (n['label'] and 120 < n['y'] < 560 and len(n['label']) > 4
-                    and n['label'].lower() not in CHROME
-                    and ',' not in n['label'] and '•' not in n['label']
-                    and not n['label'].endswith('plays') and '%' not in n['label']):
-                cand = n
-                break
-        if not cand:
-            print('no song row candidate')
-            break
-        print('tap song %r at %d,%d' % (cand['label'], cand['x'], cand['y']))
-        sh('adb shell input tap %d %d' % (cand['x'], cand['y']))
+    if tap(['Search'], timeout=8):
+        sh('adb shell input text "christmas"')
+        time.sleep(1.0)
+        sh('adb shell input keyevent 66')
         time.sleep(6)
-        if find(['Pause', 'Collapsed player', 'Open player', 'Mini player'], 30) or \
-                any(n['label'] == cand['label'] and n['y'] > 430 for n in raw_nodes()):
-            played = cand['label']
-            break
-        print('no playback after tap, trying the next row')
+        shot('screen-07b-search.png')
+        print('search labels:', labels())
+        for attempt in range(4):
+            cand = None
+            for n in raw_nodes():
+                lab = n['label']
+                if (lab and 120 < n['y'] < 520 and len(lab) > 4
+                        and lab.lower() not in CHROME
+                        and ',' not in lab and 'plays' not in lab and '%' not in lab):
+                    cand = n
+                    break
+            if not cand:
+                print('no result row candidate')
+                break
+            print('tap result %r at %d,%d' % (cand['label'], cand['x'], cand['y']))
+            sh('adb shell input tap %d %d' % (cand['x'], cand['y']))
+            time.sleep(7)
+            if find(['Pause', 'Collapsed player', 'Open player', 'Mini player'], 30) or \
+                    any(n['label'] == cand['label'] and n['y'] > 430 for n in raw_nodes()):
+                played = cand['label']
+                break
+            print('no playback after tap, trying the next row')
     print('playing:', played)
     shot('screen-08-miniplayer.png')
     print('miniplayer labels:', labels())
