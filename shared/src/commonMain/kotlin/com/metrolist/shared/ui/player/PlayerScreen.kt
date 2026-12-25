@@ -217,6 +217,7 @@ import com.metrolist.shared.ui.components.CrossfadeArtwork
 import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
 import com.metrolist.shared.ui.components.LiquidBackground
 import com.metrolist.shared.ui.components.LoadingScreen
+import com.metrolist.shared.ui.components.VanpireMark
 import com.metrolist.shared.ui.components.LocalPlayerAdaptiveBackdrop
 import com.metrolist.shared.ui.components.LocalPlayerAppColorScheme
 import com.metrolist.shared.ui.components.LocalPlayerArtworkPrefetchUrls
@@ -1660,7 +1661,16 @@ fun PlayerScreen(
                                 // With Liquid Glass the sheet is colourless glass over the captured page,
                                 // so the opaque player background would hide it.
                                 .background(if (playerGlass.enabled) Color.Transparent else backgroundColor),
-                    )
+                    ) {
+                        if (VanpireMark.LAYERS) {
+                            // Instrument: a cyan patch if this root box is the layer painting the sheet.
+                            Box(
+                                Modifier
+                                    .size(44.dp)
+                                    .background(VanpireMark.PLAYER_ROOT),
+                            )
+                        }
+                    }
 
                     if (isPlayerContentVisible && !isFullscreen) {
                         Box(Modifier.fillMaxSize()) {

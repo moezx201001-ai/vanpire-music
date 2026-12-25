@@ -87,6 +87,7 @@ import kotlin.math.pow
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.positionInWindow
@@ -394,19 +395,45 @@ fun BottomSheet(
                             }
                         }
                         val collapsedColor =
-                            if (sheetGlass.enabled) {
+                            if (VanpireMark.LAYERS) {
+                                VanpireMark.SHEET_FILL.copy(alpha = 0.55f)
+                            } else if (sheetGlass.enabled) {
                                 sheetGlass.neutralFill.copy(alpha = sheetGlass.fillAlpha)
                             } else {
                                 style?.color ?: Color.Transparent
                             }
                         val expanded =
-                            if (sheetGlass.enabled) {
+                            if (VanpireMark.LAYERS) {
+                                VanpireMark.SHEET_FILL.copy(alpha = 0.88f)
+                            } else if (sheetGlass.enabled) {
                                 sheetGlass.neutralFill.copy(alpha = sheetGlass.fillAlpha)
                             } else {
                                 expandedColor
                             }
                         val color = if (style != null) lerp(collapsedColor, expanded, progress) else expanded
                         drawOutline(outline, color)
+                        if (VanpireMark.LAYERS) {
+                            // Instrument: the raw captured backdrop, unfiltered, in a band at the top of the
+                            // surface. Smeared means the capture and the blur both ran; sharp means only the
+                            // capture ran; the red strip means there is no captured backdrop at all.
+                            val clip = Path().apply { addOutline(outline) }
+                            val origin = LiquidGlassBackdrop.contentOrigin
+                            if (backdrop != null) {
+                                clipPath(clip) {
+                                    clipRect(top = 0f, bottom = 40.dp.toPx()) {
+                                        translate(left = origin.x - sheetPosition.x, top = origin.y - sheetPosition.y) {
+                                            drawLayer(backdrop)
+                                        }
+                                    }
+                                }
+                            } else {
+                                drawRect(
+                                    color = Color.Red,
+                                    topLeft = Offset(0f, 0f),
+                                    size = Size(size.width, 10.dp.toPx()),
+                                )
+                            }
+                        }
                     }
                     // The graphicsLayer above already clips to this outline; clipping again doubles the path mask cost.
                     drawContent()
