@@ -112,9 +112,10 @@ def swipe_up():
 def open_settings():
     if find(['Appearance'], 40):
         return True
-    # Get back to a main screen first: the Profile icon only exists in the home top bar.
-    for _ in range(4):
-        if any(x in labels() for x in ('Home', 'Search', 'Library')):
+    # Get back to a main screen first: the Profile icon only exists where the bottom nav is shown.
+    for _ in range(6):
+        current = labels()
+        if all(x in current for x in ('Home', 'Search', 'Library')):
             break
         sh('adb shell input keyevent KEYCODE_BACK')
         time.sleep(1.2)
@@ -342,9 +343,12 @@ def main():
         preview_shot('screen-04-glass-strong-preview.png')
         play_and_capture('05-strong')
         bars = open_glass()
-        set_glass(bars, transparency=0.95, strength=0.20)
-        preview_shot('screen-06-glass-clear-preview.png')
-        play_and_capture('07-clear')
+        if bars:
+            set_glass(bars, transparency=0.95, strength=0.20)
+            preview_shot('screen-06-glass-clear-preview.png')
+            play_and_capture('07-clear')
+        else:
+            print('could not reopen the glass settings for the second extreme')
     else:
         print('sliders not reachable, nothing to prove')
 
