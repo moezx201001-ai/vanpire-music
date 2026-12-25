@@ -38,6 +38,7 @@ def raw_nodes():
             'text': text,
             'desc': desc,
             'cls': n.get('class') or '',
+            'clickable': n.get('clickable') or '',
             'x': (x1 + x2) // 2,
             'y': (y1 + y2) // 2,
             'x1': x1, 'y1': y1, 'x2': x2, 'y2': y2,
@@ -88,10 +89,12 @@ def labels():
     return [l for l, _, _ in nodes()]
 
 
-def deeplink(route, wait=5):
-    print('deeplink metrolist://%s' % route)
-    sh('adb shell am start -a android.intent.action.VIEW -d "metrolist://%s" -p %s' % (route, PKG))
-    time.sleep(wait)
+def dump(tag):
+    print('--- hierarchy at %s ---' % tag)
+    for n in raw_nodes():
+        if n['label'] or n['clickable'] == 'true':
+            print('  node %s clickable=%s %r %d %d %d %d' % (n['cls'], n['clickable'], n['label'],
+                                                             n['x1'], n['y1'], n['x2'], n['y2']))
 
 
 def sliders():
@@ -116,6 +119,29 @@ def scroll_until(candidates, tries=10, max_len=40):
     return bool(find(candidates, max_len))
 
 
+def goto_settings():
+    """Settings sits behind the Profile icon in the home top bar."""
+    if find(['Appearance'], 40):
+        print('already in settings')
+        return True
+    for attempt in range(3):
+        if tap(['Profile'], timeout=6):
+            time.sleep(2.5)
+            shot('screen-profile.png')
+            print('profile labels:', labels())
+            if find(['Appearance'], 40):
+                return True
+            if tap(['Settings', 'Preferences', 'More'], timeout=6):
+                time.sleep(2.0)
+                if find(['Appearance'], 40):
+                    return True
+        print('settings attempt %d did not land' % attempt)
+        sh('adb shell input keyevent KEYCODE_BACK')
+        time.sleep(1.5)
+    dump('settings-failure')
+    return False
+
+
 def main():
     print('--- launching ---')
     sh('adb shell monkey -p %s -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1' % PKG)
@@ -137,15 +163,12 @@ def main():
     shot('screen-02-home.png')
     print('home labels:', labels())
 
-    # Settings via the app's own deep link, so we do not depend on a top-bar icon label.
-    deeplink('settings', wait=6)
+    if not goto_settings():
+        print('could not reach settings')
     shot('screen-03-settings.png')
     print('settings labels:', labels())
 
-    if not tap(['Appearance'], timeout=8):
-        print('appearance entry not found; dumping hierarchy')
-        for n in raw_nodes():
-            print('  node', n['cls'], repr(n['label']), n['x1'], n['y1'], n['x2'], n['y2'])
+    tap(['Appearance'], timeout=8)
     shot('screen-04-appearance.png')
     print('appearance labels:', labels())
 
@@ -170,8 +193,9 @@ def main():
         print('fewer than two sliders visible, skipping the extremes')
 
     # Library list: scroll it and read the renderer's own frame stats.
-    tap(['Close', 'Back', 'Navigate up'], timeout=3)
-    tap(['Close', 'Back', 'Navigate up'], timeout=3)
+    tap(['Back', 'Navigate up', 'Close'], timeout=4)
+    tap(['Back', 'Navigate up', 'Close'], timeout=4)
+    tap(['Home'], timeout=8)
     tap(['Library'], timeout=8)
     shot('screen-08-library.png')
     print('library labels:', labels())
@@ -184,17 +208,33 @@ def main():
         time.sleep(0.8)
     sh('adb shell dumpsys gfxinfo %s > gfxinfo.txt 2>/dev/null' % PKG)
     print('--- gfxinfo ---')
-    print(sh("grep -E 'Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile|Number Missed Vsync|HISTOGRAM' gfxinfo.txt"))
+    print(sh("grep -E 'Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile|Number Missed Vsync' gfxinfo.txt"))
 
     # Home -> play something -> mini player and the now-playing sheet, where the glass panels live.
     tap(['Home'], timeout=8)
     shot('screen-09-home.png')
-    tap(['Silent Night', 'WTF GOIN', 'The Hits'], timeout=8)
-    time.sleep(6)
+    song = tap(['Silent Night', 'Jingle Bell Rock', 'I Saw Mommy Kissing Santa Claus', 'WTF GOIN'], timeout=8)
+    time.sleep(7)
     shot('screen-10-miniplayer.png')
     print('miniplayer labels:', labels())
-    tap(['Collapsed player', 'Open player', 'Play'], timeout=6)
-    time.sleep(3)
+    if song:
+        hit = None
+        for n in raw_nodes():
+            if n['label'] and n['label'] == song and n['y'] > 430:
+                hit = n
+                break
+        if not hit:
+            for n in raw_nodes():
+                if n['clickable'] == 'true' and 430 < n['y'] < 600 and n['label']:
+                    hit = n
+                    break
+        if hit:
+            print('tap mini player %r at %d,%d' % (hit['label'], hit['x'], hit['y']))
+            sh('adb shell input tap %d %d' % (hit['x'], hit['y']))
+            time.sleep(4)
+        else:
+            print('no mini player node found')
+            dump('miniplayer-failure')
     shot('screen-11-player.png')
     print('player labels:', labels())
 
