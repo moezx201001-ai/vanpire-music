@@ -257,16 +257,7 @@ fun MiniPlayer(
         val glass = rememberLiquidGlassStyle()
         Box(modifier = Modifier.fillMaxSize()) {
             if (glass.enabled) {
-                // Wet glass: the artwork smeared hard behind the pill, then a thin fill over it.
-                AsyncImage(
-                    url = song.previewThumbnailUrl,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize().artworkBlur(glass.blurRadius, backgroundColor),
-                    contentScale = ContentScale.Crop,
-                )
-                Box(
-                    modifier = Modifier.fillMaxSize().background(glass.neutralFill.copy(alpha = glass.fillAlpha)),
-                )
+                // The captured page behind the pill shows through the glass; no artwork wash here.
             } else if (useBlur) {
                 if (!supportsNativeBlur()) {
                     BlurredArtworkBackground(
