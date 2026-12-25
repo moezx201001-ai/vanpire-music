@@ -1675,7 +1675,21 @@ fun PlayerScreen(
                     if (isPlayerContentVisible && !isFullscreen) {
                         Box(Modifier.fillMaxSize()) {
                             if (playerGlass.enabled) {
-                                // The glass supplies the backdrop; skip the artwork wash.
+                                // iOS-style glass needs structure behind it, not a flat palette colour:
+                                // the artwork itself, scaled to fill, blurred hard and darkened slightly.
+                                // One 256px bitmap blurred once per track, reused across frames.
+                                if (currentSong?.displayThumbnail != null) {
+                                    PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
+                                        BlurredArtworkBackground(
+                                            url = backgroundUrl,
+                                            modifier = Modifier.fillMaxSize(),
+                                            blurRadiusPx = with(LocalDensity.current) { 70.dp.toPx() },
+                                            scrimAlpha = 0.30f,
+                                        )
+                                    }
+                                } else {
+                                    Box(Modifier.fillMaxSize().background(backgroundColor))
+                                }
                             } else if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
                                 PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
                                     PlayerBlurredArtworkBackground(

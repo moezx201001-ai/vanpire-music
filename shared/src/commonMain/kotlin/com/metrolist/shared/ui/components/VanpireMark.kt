@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.Color
  * Not part of the shipped design. Set [LAYERS] to false to get the normal rendering back.
  */
 object VanpireMark {
-    const val LAYERS: Boolean = true
+    const val LAYERS: Boolean = false
 
     /** Magenta: the sheet's own fill, which paints both the collapsed pill and the expanded sheet. */
     val SHEET_FILL: Color = Color(0xFFFF00FF)

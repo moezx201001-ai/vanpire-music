@@ -394,19 +394,18 @@ fun BottomSheet(
                                 }
                             }
                         }
+                        // The collapsed pill sits over a text list, so it is an opaque frost: the text
+                        // behind it disappears instead of ghosting through. The expanded sheet sits over
+                        // the blurred artwork background, so it can be thin glass and still have structure.
                         val collapsedColor =
-                            if (VanpireMark.LAYERS) {
-                                VanpireMark.SHEET_FILL.copy(alpha = 0.55f)
-                            } else if (sheetGlass.enabled) {
-                                sheetGlass.neutralFill.copy(alpha = sheetGlass.fillAlpha)
+                            if (sheetGlass.enabled) {
+                                sheetGlass.neutralFill.copy(alpha = sheetGlass.pillFrostAlpha)
                             } else {
                                 style?.color ?: Color.Transparent
                             }
                         val expanded =
-                            if (VanpireMark.LAYERS) {
-                                VanpireMark.SHEET_FILL.copy(alpha = 0.88f)
-                            } else if (sheetGlass.enabled) {
-                                sheetGlass.neutralFill.copy(alpha = sheetGlass.fillAlpha)
+                            if (sheetGlass.enabled) {
+                                sheetGlass.neutralFill.copy(alpha = sheetGlass.sheetGlassAlpha)
                             } else {
                                 expandedColor
                             }

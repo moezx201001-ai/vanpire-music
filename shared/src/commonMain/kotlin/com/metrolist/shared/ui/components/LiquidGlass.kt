@@ -54,6 +54,10 @@ data class LiquidGlassStyle(
     val neutralFill: Color,
     val blurScale: Float,
     val fillAlpha: Float,
+    /** Opaque frost for a surface over a text list: the text behind it disappears instead of ghosting. */
+    val pillFrostAlpha: Float,
+    /** Thin glass for a surface over the blurred artwork: the artwork supplies the structure. */
+    val sheetGlassAlpha: Float,
     val surfaceAlpha: Float,
     val borderAlpha: Float,
     val highlightAlpha: Float,
@@ -93,6 +97,8 @@ fun rememberLiquidGlassStyle(): LiquidGlassStyle {
         // The artwork backdrop scales with strength: 0.12x is a light frost, 1.7x is a heavy smear.
         blurScale = 0.12f + 1.58f * strength,
         fillAlpha = fillAlpha,
+        pillFrostAlpha = 0.90f,
+        sheetGlassAlpha = (0.10f + 0.26f * strength).coerceIn(0.10f, 0.36f),
         surfaceAlpha = fillAlpha,
         borderAlpha = 0.10f + 0.30f * strength,
         // Thin glass shows its specular edge much more, thick glass shows a stronger rim.
