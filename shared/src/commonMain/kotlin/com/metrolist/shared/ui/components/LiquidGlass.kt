@@ -69,24 +69,26 @@ fun rememberLiquidGlassStyle(): LiquidGlassStyle {
     val strength = (settings.glassStrength / 100f).coerceIn(0f, 1f)
     val nativeBlur = supportsNativeBlur()
 
-    // Strength is the blur radius itself: light at the bottom of the range, a heavy smear at the top.
-    val blurRadius = (5f + 33f * strength).dp
+    // Strength is the blur radius itself: a mild frost at the bottom of the range, a heavy smear at the top.
+    val blurRadius = (2f + 38f * strength).dp
 
-    // Transparency is the fill: thin glass at the top of the range. Without a real blur behind it a
-    // panel has to carry its own contrast, so the floor stays high on those devices.
-    val minAlpha = if (nativeBlur) 0.10f else 0.58f
-    val fillAlpha = (0.62f - 0.50f * transparency).coerceIn(minAlpha, 0.72f)
+    // Transparency is the fill: milky at the bottom of the range, nearly clear glass at the top, so the
+    // artwork reads straight through it. Without a real blur behind it a panel has to carry its own
+    // contrast, so the floor stays high on those devices.
+    val minAlpha = if (nativeBlur) 0.05f else 0.55f
+    val fillAlpha = (0.74f - 0.68f * transparency).coerceIn(minAlpha, 0.78f)
 
     return LiquidGlassStyle(
         enabled = true,
         blurRadius = blurRadius,
-        blurScale = 0.35f + 1.15f * strength,
+        // The artwork backdrop scales with strength: 0.12x is a light frost, 1.7x is a heavy smear.
+        blurScale = 0.12f + 1.58f * strength,
         fillAlpha = fillAlpha,
         surfaceAlpha = fillAlpha,
         borderAlpha = 0.10f + 0.30f * strength,
-        // Thin glass shows its specular edge more, thick glass shows a stronger rim.
-        highlightAlpha = (0.22f + 0.48f * transparency).coerceIn(0f, 0.8f),
-        rimAlpha = (0.10f + 0.34f * strength).coerceIn(0f, 0.5f),
+        // Thin glass shows its specular edge much more, thick glass shows a stronger rim.
+        highlightAlpha = (0.12f + 0.70f * transparency).coerceIn(0f, 0.9f),
+        rimAlpha = (0.08f + 0.42f * strength).coerceIn(0f, 0.55f),
         shadowElevation = (2f + 10f * strength).dp,
     )
 }
@@ -228,16 +230,6 @@ fun LiquidGlassPreview(
                 .background(backdrop),
         contentAlignment = Alignment.Center,
     ) {
-        // A second, offset wash so the glass has something with structure to bend.
-        Box(
-            modifier =
-                Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 18.dp, top = 14.dp)
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.30f)),
-        )
         Row(
             modifier =
                 Modifier
