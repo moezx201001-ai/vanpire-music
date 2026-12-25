@@ -373,28 +373,14 @@ fun BottomSheet(
                         // Gloss wash, rim light and the specular line along the top edge of the expanded sheet.
                         val alpha = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f)
                         val gloss =
-                            Brush.verticalGradient(
-                                0f to Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.35f * alpha),
-                                0.35f to Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.07f * alpha),
-                                0.7f to Color.Transparent,
-                            )
+                            Brush.verticalGradient(listOf(Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.35f * alpha), Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.07f * alpha), Color.Transparent))
                         val rim =
-                            Brush.verticalGradient(
-                                0f to Color.White.copy(alpha = sheetGlass.rimAlpha * alpha),
-                                0.5f to Color.White.copy(alpha = sheetGlass.rimAlpha * 0.2f * alpha),
-                                1f to Color.White.copy(alpha = sheetGlass.rimAlpha * 0.5f * alpha),
-                            )
+                            Brush.verticalGradient(listOf(Color.White.copy(alpha = sheetGlass.rimAlpha * alpha), Color.White.copy(alpha = sheetGlass.rimAlpha * 0.2f * alpha), Color.White.copy(alpha = sheetGlass.rimAlpha * 0.5f * alpha)))
                         drawOutline(outline, gloss)
                         drawOutline(outline, rim, style = Stroke(1.dp.toPx()))
                         drawRect(
                             brush =
-                                Brush.horizontalGradient(
-                                    0f to Color.Transparent,
-                                    0.25f to Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.8f * alpha),
-                                    0.5f to Color.White.copy(alpha = sheetGlass.highlightAlpha * alpha),
-                                    0.75f to Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.8f * alpha),
-                                    1f to Color.Transparent,
-                                ),
+                                Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.8f * alpha), Color.White.copy(alpha = sheetGlass.highlightAlpha * alpha), Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.8f * alpha), Color.Transparent)),
                             topLeft = Offset(size.width * 0.05f, 1.dp.toPx()),
                             size = Size(size.width * 0.9f, 1.2.dp.toPx()),
                         )
