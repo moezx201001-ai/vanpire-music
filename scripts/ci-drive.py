@@ -375,10 +375,13 @@ def main():
         best = 0
         for n in raw_nodes():
             width = n['x2'] - n['x1']
-            if (n['clickable'] == 'true' and n['y1'] >= 500 and n['y2'] <= 630
+            if (n['clickable'] == 'true' and n['y1'] >= 540 and n['y2'] <= 640
                     and width >= 240 and width > best):
                 hit = n
                 best = width
+        if hit:
+            # tap the left side of the bar, over the title, so we open the sheet instead of toggling play
+            hit = dict(hit, x=hit['x1'] + 55)
     if hit:
         print('tap mini player %r at %d,%d' % (hit['label'], hit['x'], hit['y']))
         sh('adb shell input tap %d %d' % (hit['x'], hit['y']))
