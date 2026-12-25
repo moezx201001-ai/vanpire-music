@@ -39,6 +39,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Brush
+import com.metrolist.shared.ui.components.rememberLiquidGlassStyle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.focusProperties
@@ -211,6 +213,7 @@ fun BottomSheet(
 ) {
     val density = LocalDensity.current
     val container = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerSheetContainerState() else null }
+    val sheetGlass = rememberLiquidGlassStyle()
     val artworkHandoff = remember(morphCollapsedContainer) { if (morphCollapsedContainer) PlayerArtworkHandoff() else null }
     val outlineCache = remember { PlayerSheetOutlineCache() }
     val motionScheme = MaterialTheme.motionScheme
@@ -358,11 +361,44 @@ fun BottomSheet(
                             ).createOutline(size, layoutDirection, this)
                         }
                     if (morphCollapsedContainer) {
-                        val color = if (style != null) lerp(style.color.copy(alpha = 1f), expandedColor, progress) else expandedColor
+                        // Expanded, the sheet is thin glass over the blurred artwork rather than an opaque slab.
+                        val expanded =
+                            if (sheetGlass.enabled) expandedColor.copy(alpha = sheetGlass.fillAlpha) else expandedColor
+                        val color = if (style != null) lerp(style.color.copy(alpha = 1f), expanded, progress) else expanded
                         drawOutline(outline, color)
                     }
                     // The graphicsLayer above already clips to this outline; clipping again doubles the path mask cost.
                     drawContent()
+                    if (sheetGlass.enabled && progress > 0.55f) {
+                        // Gloss wash, rim light and the specular line along the top edge of the expanded sheet.
+                        val alpha = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f)
+                        val gloss =
+                            Brush.verticalGradient(
+                                0f to Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.35f * alpha),
+                                0.35f to Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.07f * alpha),
+                                0.7f to Color.Transparent,
+                            )
+                        val rim =
+                            Brush.verticalGradient(
+                                0f to Color.White.copy(alpha = sheetGlass.rimAlpha * alpha),
+                                0.5f to Color.White.copy(alpha = sheetGlass.rimAlpha * 0.2f * alpha),
+                                1f to Color.White.copy(alpha = sheetGlass.rimAlpha * 0.5f * alpha),
+                            )
+                        drawOutline(outline, gloss)
+                        drawOutline(outline, rim, style = Stroke(1.dp.toPx()))
+                        drawRect(
+                            brush =
+                                Brush.horizontalGradient(
+                                    0f to Color.Transparent,
+                                    0.25f to Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.8f * alpha),
+                                    0.5f to Color.White.copy(alpha = sheetGlass.highlightAlpha * alpha),
+                                    0.75f to Color.White.copy(alpha = sheetGlass.highlightAlpha * 0.8f * alpha),
+                                    1f to Color.Transparent,
+                                ),
+                            topLeft = Offset(size.width * 0.05f, 1.dp.toPx()),
+                            size = Size(size.width * 0.9f, 1.2.dp.toPx()),
+                        )
+                    }
                     if (style?.border != null && bounds != null && progress < 1f) {
                         drawOutline(outline, style.border.brush, alpha = 1f - progress, style = Stroke(style.border.width.toPx() * 2f))
                     }

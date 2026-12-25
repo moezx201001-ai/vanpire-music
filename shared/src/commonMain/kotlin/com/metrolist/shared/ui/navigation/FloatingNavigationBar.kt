@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -46,6 +47,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.components.focusOutline
+import com.metrolist.shared.ui.components.liquidGlassGloss
+import com.metrolist.shared.ui.components.liquidGlassPanel
+import com.metrolist.shared.ui.components.rememberLiquidGlassStyle
 
 val LocalFloatingNavBar = compositionLocalOf { false }
 
@@ -92,6 +96,7 @@ private fun <T> FloatingNavigationBar(
 ) {
     val pillItems = items.filter { it.key != separateKey }
     val separateItem = items.firstOrNull { it.key == separateKey }
+    val glass = rememberLiquidGlassStyle()
 
     Row(
         modifier =
@@ -103,11 +108,15 @@ private fun <T> FloatingNavigationBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
-            modifier = Modifier.wrapContentWidth().height(FloatingBarHeight),
+            modifier =
+                Modifier
+                    .wrapContentWidth()
+                    .height(FloatingBarHeight)
+                    .liquidGlassPanel(CircleShape, glass, MaterialTheme.colorScheme.surface),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = FloatingBarShadow,
+            shadowElevation = 0.dp,
         ) {
             Row(
                 modifier = Modifier.wrapContentWidth().padding(horizontal = 8.dp),
@@ -137,11 +146,15 @@ private fun <T> FloatingNavigationBar(
             )
             Surface(
                 onClick = { onSelect(separateItem.key) },
-                modifier = Modifier.size(FloatingBarHeight).then(itemModifier(separateItem.key)),
+                modifier =
+                    Modifier
+                        .size(FloatingBarHeight)
+                        .liquidGlassPanel(CircleShape, glass, MaterialTheme.colorScheme.surface)
+                        .then(itemModifier(separateItem.key)),
                 shape = CircleShape,
-                color = container,
+                color = Color.Transparent,
                 contentColor = content,
-                shadowElevation = FloatingBarShadow,
+                shadowElevation = 0.dp,
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                     Icon(

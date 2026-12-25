@@ -81,8 +81,14 @@ fun PlayerSheetSurface(
         }
     SideEffect { container?.style = style }
     val shape = remember(style) { style.shape(0f) }
+    val glassModifier =
+        if (glassSurface) {
+            Modifier.liquidGlassPanel(shape, glass, color)
+        } else {
+            Modifier
+        }
     val surfaceModifier =
-        modifier.then(if (onClick != null) Modifier.focusOutline(shape) else Modifier).then(
+        glassModifier.then(modifier).then(if (onClick != null) Modifier.focusOutline(shape) else Modifier).then(
             if (container == null) {
                 Modifier
             } else {
@@ -98,17 +104,18 @@ fun PlayerSheetSurface(
             },
         )
     val glass = rememberLiquidGlassStyle()
+    val glassSurface = glass.enabled && container == null
     val surfaceColor =
         when {
             container != null -> Color.Transparent
-            glass.enabled -> glass.tint(color)
+            glassSurface -> Color.Transparent
             else -> color
         }
-    val surfaceElevation = if (container == null) elevation else 0.dp
+    val surfaceElevation = if (container == null && !glassSurface) elevation else 0.dp
     val surfaceBorder =
         when {
             container != null -> null
-            glass.enabled && border == null -> glass.panelBorder()
+            glassSurface -> null
             else -> border
         }
     if (onClick == null) {

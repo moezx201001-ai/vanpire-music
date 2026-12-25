@@ -283,128 +283,63 @@ def main():
     shot('screen-02-home.png')
     print('home labels:', labels())
 
-    # Liquid Glass settings page, with both sliders and the preview card.
+    # ---- Liquid Glass proof: same two surfaces at both extremes of both sliders ----
+
+    def play_and_capture(tag):
+        """Start playback from search, then capture the mini player and the now-playing sheet."""
+        if tap(['Search'], timeout=8):
+            sh('adb shell input text "christmas"')
+            time.sleep(1.0)
+            sh('adb shell input keyevent 66')
+            time.sleep(6)
+            cand = None
+            for n in raw_nodes():
+                lab = n['label']
+                if lab and 150 < n['y'] < 520 and len(lab) > 4 and lab.lower() not in CHROME \
+                        and ',' not in lab and 'plays' not in lab and '%' not in lab:
+                    cand = n
+                    break
+            if cand:
+                sh('adb shell input tap %d %d' % (cand['x'], cand['y']))
+                time.sleep(6)
+            tap(['Play all', 'Play', 'Shuffle'], timeout=5)
+            time.sleep(8)
+        shot('screen-%s-miniplayer.png' % tag)
+        print('%s miniplayer labels:' % tag, labels()[:20])
+        hit = None
+        for n in raw_nodes():
+            if n['clickable'] == 'true' and n['y1'] >= 540 and n['y2'] <= 640 and (n['x2'] - n['x1']) >= 240:
+                hit = n
+        if hit:
+            sh('adb shell input tap %d %d' % (hit['x1'] + 55, hit['y']))
+            time.sleep(4)
+        shot('screen-%s-sheet.png' % tag)
+        print('%s sheet labels:' % tag, labels()[:20])
+        tap(['Collapse'], timeout=5)
+        time.sleep(1.5)
+
     bars = open_glass()
     shot('screen-03-appearance-glass.png')
     print('glass labels:', labels())
 
     if bars:
-        set_glass(bars, transparency=0.15, strength=0.90)
-        preview_shot('screen-04-glass-strong.png')
+        set_glass(bars, transparency=0.20, strength=0.95)
+        preview_shot('screen-04-glass-strong-preview.png')
+        play_and_capture('05-strong')
         bars = open_glass()
-        set_glass(bars, transparency=0.85, strength=0.10)
-        preview_shot('screen-05-glass-clear.png')
-        bars = open_glass()
-        set_glass(bars, transparency=0.45, strength=0.65)
+        set_glass(bars, transparency=0.95, strength=0.20)
+        preview_shot('screen-06-glass-clear-preview.png')
+        play_and_capture('07-clear')
     else:
-        print('sliders not reachable, skipping the extremes')
+        print('sliders not reachable, nothing to prove')
 
-    # Frame stats for the library list with the blur off, then with it at full strength.
-    to_library()
-    shot('screen-06-library.png')
-    print('library labels:', labels())
-    to_library()
-    measure('warmup')
-    bars_off = open_glass()
-    if bars_off:
-        set_glass(bars_off, strength=0.15)
-    to_library()
-    measure('glass-off')
-
-    bars_on = open_glass()
-    if bars_on:
-        set_glass(bars_on, strength=0.85)
+    # One scroll pass with the blur at full strength, so a cliff would show up.
+    bars = open_glass()
+    if bars:
+        set_glass(bars, transparency=0.45, strength=1.0)
     to_library()
     measure('glass-full')
-
-    # Home -> play something -> mini player and the now-playing sheet, where the glass panels live.
-    tap(['Home'], timeout=8)
-    shot('screen-07-home.png')
-    played = None
-    if tap(['Search'], timeout=8):
-        sh('adb shell input text "christmas"')
-        time.sleep(1.0)
-        sh('adb shell input keyevent 66')
-        time.sleep(6)
-        shot('screen-07b-search.png')
-        print('search labels:', labels())
-        for attempt in range(4):
-            cand = None
-            for n in raw_nodes():
-                lab = n['label']
-                if (lab and 120 < n['y'] < 520 and len(lab) > 4
-                        and lab.lower() not in CHROME
-                        and ',' not in lab and 'plays' not in lab and '%' not in lab):
-                    cand = n
-                    break
-            if not cand:
-                print('no result row candidate')
-                break
-            row = None
-            for n in raw_nodes():
-                if n['clickable'] == 'true' and n['x1'] <= cand['x'] <= n['x2'] and n['y1'] <= cand['y'] <= n['y2']:
-                    row = n
-            target = row or cand
-            print('tap result %r row %s at %d,%d' % (cand['label'], row['label'] if row else None, target['x'], target['y']))
-            sh('adb shell input tap %d %d' % (target['x'], target['y']))
-            time.sleep(7)
-            if find(['Pause', 'Collapsed player', 'Open player', 'Mini player'], 30) or \
-                    any(n['label'] == cand['label'] and n['y'] > 430 for n in raw_nodes()):
-                played = cand['label']
-                break
-            print('no playback after tap, trying the next row')
-    if not played:
-        for cand in ('Play', 'Shuffle', 'Play all'):
-            if tap([cand], timeout=4):
-                time.sleep(8)
-                played = cand
-                break
-    print('playing:', played)
-    shot('screen-08-miniplayer.png')
-    print('miniplayer labels:', labels())
-
-    tap(['Home'], timeout=6)
-    time.sleep(2)
-    shot('screen-08b-home-miniplayer.png')
-    hit = None
-    for n in raw_nodes():
-        if n['label'] and n['y'] > 430 and (n['label'] == played or n['desc'] in ('Collapsed player', 'Open player')):
-            hit = n
-            break
-    if not hit:
-        best = 0
-        for n in raw_nodes():
-            width = n['x2'] - n['x1']
-            if (n['clickable'] == 'true' and n['y1'] >= 540 and n['y2'] <= 640
-                    and width >= 240 and width > best):
-                hit = n
-                best = width
-        if hit:
-            # tap the left side of the bar, over the title, so we open the sheet instead of toggling play
-            hit = dict(hit, x=hit['x1'] + 55)
-    if hit:
-        print('mini player bar at %d,%d w=%d' % (hit['x'], hit['y'], hit['x2'] - hit['x1']))
-        points = [(60, hit['y']), (160, hit['y']), (160, hit['y1'] + 12)]
-        for i, (x, y) in enumerate(points):
-            sh('adb shell input tap %d %d' % (x, y))
-            time.sleep(3.5)
-            shot('screen-09-player-%d.png' % (i + 1))
-            labs = labels()
-            print('after tap %d,%d: %s' % (x, y, labs[:18]))
-            if any(l in labs for l in ('Queue', 'Lyrics', 'Up next', 'Related')):
-                print('sheet opened')
-                break
-        else:
-            sh('adb shell input swipe 160 600 160 320 350')
-            time.sleep(3.5)
-            shot('screen-09-player-4.png')
-            print('after swipe up:', labels()[:18])
-    else:
-        print('no mini player node found')
-        dump('miniplayer-failure')
-    shot('screen-09-player.png')
-    print('player labels:', labels())
-
+    shot('screen-08-library.png')
 
 if __name__ == '__main__':
     main()

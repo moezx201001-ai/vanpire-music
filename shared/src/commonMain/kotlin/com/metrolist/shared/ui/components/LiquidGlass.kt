@@ -8,10 +8,14 @@ package com.metrolist.shared.ui.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,8 +24,16 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.utils.supportsNativeBlur
@@ -29,16 +41,22 @@ import com.metrolist.shared.ui.utils.supportsNativeBlur
 /**
  * Resolved Liquid Glass parameters.
  *
- * Transparency and strength come from two settings sliders and drive the rendering directly:
- * transparency sets how much of what sits behind a panel shows through it, strength sets how hard
- * the panel blurs and how bright its edge highlight is.
+ * The two settings sliders drive the rendering directly:
+ *  - strength sets how hard the panel blurs what sits behind it (up to ~38dp, genuinely heavy),
+ *  - transparency sets how much of that backdrop shows through the fill and how bright the
+ *    specular edge is, so the two ends of each slider look plainly different.
  */
 @Immutable
 data class LiquidGlassStyle(
     val enabled: Boolean,
-    val surfaceAlpha: Float,
+    val blurRadius: Dp,
     val blurScale: Float,
+    val fillAlpha: Float,
+    val surfaceAlpha: Float,
     val borderAlpha: Float,
+    val highlightAlpha: Float,
+    val rimAlpha: Float,
+    val shadowElevation: Dp,
 ) {
     /** Applies the transparency to a surface colour without dropping it below a readable floor. */
     fun tint(base: Color): Color = base.copy(alpha = (base.alpha * surfaceAlpha).coerceIn(0f, 1f))
@@ -49,57 +67,189 @@ fun rememberLiquidGlassStyle(): LiquidGlassStyle {
     val settings = Settings.shared
     val transparency = (settings.glassTransparency / 100f).coerceIn(0f, 1f)
     val strength = (settings.glassStrength / 100f).coerceIn(0f, 1f)
+    val nativeBlur = supportsNativeBlur()
 
-    // A panel without a real blur behind it has to carry its own contrast, so on devices that
-    // cannot blur we never let it fall below a nearly opaque floor.
-    val minAlpha = if (supportsNativeBlur()) 0.30f else 0.86f
-    val surfaceAlpha = (1f - transparency * 0.70f).coerceIn(minAlpha, 1f)
+    // Strength is the blur radius itself: light at the bottom of the range, a heavy smear at the top.
+    val blurRadius = (5f + 33f * strength).dp
+
+    // Transparency is the fill: thin glass at the top of the range. Without a real blur behind it a
+    // panel has to carry its own contrast, so the floor stays high on those devices.
+    val minAlpha = if (nativeBlur) 0.10f else 0.58f
+    val fillAlpha = (0.62f - 0.50f * transparency).coerceIn(minAlpha, 0.72f)
 
     return LiquidGlassStyle(
-        enabled = transparency > 0.01f,
-        surfaceAlpha = surfaceAlpha,
+        enabled = true,
+        blurRadius = blurRadius,
         blurScale = 0.35f + 1.15f * strength,
-        borderAlpha = 0.08f + 0.22f * strength,
+        fillAlpha = fillAlpha,
+        surfaceAlpha = fillAlpha,
+        borderAlpha = 0.10f + 0.30f * strength,
+        // Thin glass shows its specular edge more, thick glass shows a stronger rim.
+        highlightAlpha = (0.22f + 0.48f * transparency).coerceIn(0f, 0.8f),
+        rimAlpha = (0.10f + 0.34f * strength).coerceIn(0f, 0.5f),
+        shadowElevation = (2f + 10f * strength).dp,
     )
 }
 
 @Composable
 fun LiquidGlassStyle.panelBorder(): BorderStroke =
-    BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = borderAlpha))
+    BorderStroke(1.dp, Color.White.copy(alpha = borderAlpha))
 
 /**
- * A small live preview of the glass: a sample backdrop with a panel floating over it, drawn with the
- * same tint and edge highlight the real panels use, so the two sliders show their effect immediately.
+ * Paints a glossy glass panel over whatever sits behind it: a translucent fill, a vertical gloss
+ * wash, a bright specular line along the top edge, a soft inner highlight and a rim light.
+ *
+ * The blur of the backdrop is done by the caller (the artwork background uses [LiquidGlassStyle.blurRadius]),
+ * because Compose has no portable backdrop capture; this modifier supplies the wet-glass surface.
+ */
+fun Modifier.liquidGlassPanel(
+    shape: Shape,
+    style: LiquidGlassStyle,
+    base: Color,
+    shadow: Boolean = true,
+): Modifier {
+    val filled =
+        this.then(if (shadow) Modifier.shadow(style.shadowElevation, shape, clip = false) else Modifier)
+            .clip(shape)
+            .drawWithCache {
+                val outline = shape.createOutline(size, layoutDirection, this)
+                val fill =
+                    Brush.verticalGradient(
+                        0f to base.copy(alpha = (style.fillAlpha * 0.86f).coerceIn(0f, 1f)),
+                        0.55f to base.copy(alpha = style.fillAlpha.coerceIn(0f, 1f)),
+                        1f to base.copy(alpha = (style.fillAlpha * 1.08f).coerceIn(0f, 1f)),
+                    )
+                val gloss =
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = style.highlightAlpha * 0.55f),
+                        0.30f to Color.White.copy(alpha = style.highlightAlpha * 0.10f),
+                        0.62f to Color.Transparent,
+                    )
+                val rim =
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = style.rimAlpha),
+                        0.45f to Color.White.copy(alpha = style.rimAlpha * 0.22f),
+                        1f to Color.White.copy(alpha = style.rimAlpha * 0.55f),
+                    )
+                val specularY = 1.dp.toPx()
+                val specularWidth = 1.2.dp.toPx()
+                val specular =
+                    Brush.horizontalGradient(
+                        0f to Color.Transparent,
+                        0.18f to Color.White.copy(alpha = style.highlightAlpha * 0.75f),
+                        0.5f to Color.White.copy(alpha = style.highlightAlpha),
+                        0.82f to Color.White.copy(alpha = style.highlightAlpha * 0.75f),
+                        1f to Color.Transparent,
+                    )
+                onDrawBehind {
+                    drawOutline(outline, fill)
+                    drawOutline(outline, gloss)
+                    // Soft inner highlight, then the rim light on the outline itself.
+                    drawOutline(outline, rim, style = Stroke(width = 3.dp.toPx()))
+                    drawOutline(outline, rim, style = Stroke(width = 1.dp.toPx()))
+                    // Bright specular line hugging the top edge, faded at both ends.
+                    drawRect(
+                        brush = specular,
+                        topLeft = Offset(size.width * 0.06f, specularY),
+                        size = Size(size.width * 0.88f, specularWidth),
+                    )
+                }
+            }
+    return filled
+}
+
+/**
+ * Draws only the wet-glass highlights on top of existing content: the top specular line, a soft inner
+ * highlight and the rim light. Used on controls that already paint their own container colour.
+ */
+fun Modifier.liquidGlassGloss(
+    shape: Shape,
+    style: LiquidGlassStyle,
+): Modifier =
+    this.clip(shape).drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val gloss =
+            Brush.verticalGradient(
+                0f to Color.White.copy(alpha = style.highlightAlpha * 0.45f),
+                0.35f to Color.White.copy(alpha = style.highlightAlpha * 0.08f),
+                0.65f to Color.Transparent,
+            )
+        val rim =
+            Brush.verticalGradient(
+                0f to Color.White.copy(alpha = style.rimAlpha),
+                0.45f to Color.White.copy(alpha = style.rimAlpha * 0.18f),
+                1f to Color.White.copy(alpha = style.rimAlpha * 0.50f),
+            )
+        val specular =
+            Brush.horizontalGradient(
+                0f to Color.Transparent,
+                0.2f to Color.White.copy(alpha = style.highlightAlpha * 0.7f),
+                0.5f to Color.White.copy(alpha = style.highlightAlpha * 0.9f),
+                0.8f to Color.White.copy(alpha = style.highlightAlpha * 0.7f),
+                1f to Color.Transparent,
+            )
+        onDrawWithContent {
+            drawContent()
+            drawOutline(outline, gloss)
+            drawOutline(outline, rim, style = Stroke(width = 1.dp.toPx()))
+            drawRect(
+                brush = specular,
+                topLeft = Offset(size.width * 0.10f, 1.dp.toPx()),
+                size = Size(size.width * 0.80f, 1.2.dp.toPx()),
+            )
+        }
+    }
+
+/** A glossy circle, used for transport controls and the nav bar's search button. */
+fun Modifier.liquidGlassCircle(
+    style: LiquidGlassStyle,
+    base: Color,
+    shadow: Boolean = true,
+): Modifier = liquidGlassPanel(CircleShape, style, base, shadow)
+
+/**
+ * A small live preview of the glass: a photo-like backdrop with a floating dock over it, drawn with
+ * the same fill, gloss, specular edge and rim the real panels use, so both sliders show immediately.
  */
 @Composable
 fun LiquidGlassPreview(
     modifier: Modifier = Modifier,
     style: LiquidGlassStyle = rememberLiquidGlassStyle(),
 ) {
-    val shape = RoundedCornerShape(20.dp)
+    val outer = RoundedCornerShape(20.dp)
     val backdrop =
         Brush.linearGradient(
             listOf(Color(0xFF6D5BF5), Color(0xFFD94FA6), Color(0xFF23B39B)),
         )
+    val surface = MaterialTheme.colorScheme.surface
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(104.dp)
+                .height(118.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
-                .clip(shape)
+                .clip(outer)
                 .background(backdrop),
         contentAlignment = Alignment.Center,
     ) {
+        // A second, offset wash so the glass has something with structure to bend.
         Box(
             modifier =
                 Modifier
-                    .fillMaxWidth(0.72f)
-                    .height(56.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(style.tint(MaterialTheme.colorScheme.surface), RoundedCornerShape(16.dp))
-                    .border(style.panelBorder(), RoundedCornerShape(16.dp)),
-            contentAlignment = Alignment.Center,
+                    .align(Alignment.TopStart)
+                    .padding(start = 18.dp, top = 14.dp)
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.30f)),
+        )
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth(0.88f)
+                    .height(60.dp)
+                    .liquidGlassPanel(CircleShape, style, surface),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = "vanpire",
