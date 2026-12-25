@@ -140,6 +140,15 @@ data class PlayerControlAction(
 
 @Composable
 internal fun playerInactiveControlContainerColor(): Color {
+    // Liquid Glass: every player control is a small glass pane over the blurred artwork, so the
+    // fill is a thin neutral rather than a themed container colour.
+    if (rememberLiquidGlassStyle().enabled) {
+        return if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+            Color.White.copy(alpha = 0.16f)
+        } else {
+            Color.White.copy(alpha = 0.34f)
+        }
+    }
     if (usesAdaptiveMonochromePlayerControls()) return adaptivePlayerControlContainerColor()
     if (usesSolidMonochromePlayerControls()) {
         return if (LocalPlayerDarkBackdrop.current) {
