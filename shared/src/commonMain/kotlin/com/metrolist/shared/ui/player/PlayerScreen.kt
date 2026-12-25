@@ -290,6 +290,7 @@ import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import com.metrolist.shared.ui.components.rememberLiquidGlassStyle
 
 private const val ARTWORK_TRACK_CHANGE_TIMEOUT_MS = 5_000L
 private const val ARTWORK_RESTART_POSITION_DELTA_MS = 1_000L
@@ -1566,6 +1567,7 @@ fun PlayerScreen(
             // ease away together instead of snapping.
             val lyricsToggleRunning =
                 playerControlsTransition.currentState.first != playerControlsTransition.targetState.first
+            val playerGlass = rememberLiquidGlassStyle()
             val lyricsSpatialSpec = MaterialTheme.motionScheme.slowSpatialSpec<IntSize>()
             val lyricsSlideSpec = MaterialTheme.motionScheme.slowSpatialSpec<IntOffset>()
             val lyricsEffectsSpec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
@@ -1655,12 +1657,16 @@ fun PlayerScreen(
                         modifier =
                             Modifier
                                 .fillMaxSize()
-                                .background(backgroundColor),
+                                // With Liquid Glass the sheet is colourless glass over the captured page,
+                                // so the opaque player background would hide it.
+                                .background(if (playerGlass.enabled) Color.Transparent else backgroundColor),
                     )
 
                     if (isPlayerContentVisible && !isFullscreen) {
                         Box(Modifier.fillMaxSize()) {
-                            if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
+                            if (playerGlass.enabled) {
+                                // The glass supplies the backdrop; skip the artwork wash.
+                            } else if (playerBackground == PlayerBackgroundStyle.BLURRED_ARTWORK && currentSong?.displayThumbnail != null) {
                                 PlayerBackgroundArtwork(currentSong.displayThumbnail!!, artworkCrossfade) { backgroundUrl ->
                                     PlayerBlurredArtworkBackground(
                                         thumbnailUrl = backgroundUrl,
