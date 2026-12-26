@@ -52,11 +52,16 @@ jobs:
           key: gradle-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
 
       - name: Build signed release APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          export KEYSTORE_PATH="$PWD/keystore/vanpire.jks"
-          export KEYSTORE_PASSWORD="$(cat keystore/password.txt)"
+          # The keystore lives in Actions secrets, never in the repository.
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/vanpire.jks"
+          export KEYSTORE_PATH="$RUNNER_TEMP/vanpire.jks"
           export KEY_ALIAS=vanpire
-          export KEY_PASSWORD="$(cat keystore/password.txt)"
+          ls -l "$KEYSTORE_PATH"
           ./gradlew --no-daemon --stacktrace :androidApp:assembleFossRelease
 
       - name: Upload APK
