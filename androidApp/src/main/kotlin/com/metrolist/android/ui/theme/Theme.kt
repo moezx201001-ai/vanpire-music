@@ -226,5 +226,10 @@ internal fun ColorScheme.liquidGlassSurfaces(): ColorScheme {
         surfaceContainerHigh = glassStrong,
         surfaceContainerHighest = glassStrong,
         surfaceVariant = glass,
+        // Accent containers are fills too: a Material You teal or orange card is exactly the tinted
+        // panel this is meant to remove. The accent survives as ink (primary, onSurface), not as fill.
+        primaryContainer = glass,
+        secondaryContainer = glass,
+        tertiaryContainer = glass,
     )
 }

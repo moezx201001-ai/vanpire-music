@@ -65,7 +65,6 @@ private fun Scrollbar(
         label = "Scrollbar visibility",
     )
     val minThumbLength = with(LocalDensity.current) { 32.dp.toPx() }
-    val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     val thumbColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
 
     Canvas(
@@ -110,12 +109,8 @@ private fun Scrollbar(
         scrollbarMetrics(state, size.height, minThumbLength)?.let { metrics ->
             val barWidth = 4.dp.toPx()
             val barX = (size.width - barWidth) / 2f
-            drawRoundRect(
-                color = trackColor,
-                topLeft = Offset(barX, 0f),
-                size = Size(barWidth, size.height),
-                cornerRadius = CornerRadius(barWidth / 2f),
-            )
+            // No track: a full-height light bar down the list edge reads as a stray strip, not a
+            // scrollbar. Only the thumb is drawn, and only while the list is scrolling.
             drawRoundRect(
                 color = thumbColor,
                 topLeft = Offset(barX, metrics.thumbOffset),
