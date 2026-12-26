@@ -13,6 +13,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -170,3 +173,34 @@ fun Modifier.liquidGlassSurface(
                 }
             }
     }
+
+/**
+ * Draws a blurred copy of the page inside [shape], from the layer the page recorded for us.
+ *
+ * The blur is a renderEffect on this composable's own graphics layer, which is the mechanism the
+ * rest of the app already uses for blur, rather than a property of the recorded layer. Put this
+ * behind a surface's content and lower the surface's fill to see the page through it.
+ */
+@Composable
+fun LiquidGlassBackdropCopy(
+    shape: Shape,
+    blurRadiusPx: Float,
+    modifier: Modifier = Modifier,
+) {
+    if (!supportsNativeBlur() || blurRadiusPx <= 0.5f) return
+    var position by remember { mutableStateOf(Offset.Zero) }
+    Box(
+        modifier
+            .onGloballyPositioned { position = it.positionInWindow() }
+            .clip(shape)
+            .graphicsLayer {
+                renderEffect = BlurEffect(blurRadiusPx, blurRadiusPx, TileMode.Clamp)
+            }.drawWithContent {
+                val source = LiquidGlassBackdrop.sharp ?: return@drawWithContent
+                val origin = LiquidGlassBackdrop.contentOrigin
+                translate(left = origin.x - position.x, top = origin.y - position.y) {
+                    drawLayer(source)
+                }
+            },
+    )
+}

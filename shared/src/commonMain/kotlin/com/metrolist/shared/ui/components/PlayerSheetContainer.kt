@@ -14,6 +14,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
@@ -111,6 +114,17 @@ fun PlayerSheetSurface(
             glassSurface -> Color.Transparent
             else -> color
         }
+    // Liquid Glass: a blurred copy of the page, drawn from the layer the page recorded, behind the
+    // surface's own content. This is what makes the pill show the library through it.
+    val backdropBlurPx = with(LocalDensity.current) { glass.blurRadius.toPx() }
+    val glassContent: @Composable () -> Unit = {
+        Box(Modifier.fillMaxSize()) {
+            if (glass.enabled) {
+                LiquidGlassBackdropCopy(shape, backdropBlurPx, Modifier.fillMaxSize())
+            }
+            content()
+        }
+    }
     val surfaceElevation = if (container == null && !glassSurface) elevation else 0.dp
     val surfaceBorder =
         when {
@@ -125,7 +139,7 @@ fun PlayerSheetSurface(
             color = surfaceColor,
             shadowElevation = surfaceElevation,
             border = surfaceBorder,
-            content = content,
+            content = glassContent,
         )
     } else {
         Surface(
@@ -135,7 +149,7 @@ fun PlayerSheetSurface(
             color = surfaceColor,
             shadowElevation = surfaceElevation,
             border = surfaceBorder,
-            content = content,
+            content = glassContent,
         )
     }
 }
