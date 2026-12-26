@@ -11,6 +11,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -27,6 +28,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -152,11 +154,13 @@ fun MetrolistTheme(
 
     val colorScheme =
         remember(baseColorScheme, pureBlack, darkTheme) {
-            if (darkTheme && pureBlack) {
-                baseColorScheme.pureBlack()
-            } else {
-                baseColorScheme
-            }
+            val base =
+                if (darkTheme && pureBlack) {
+                    baseColorScheme.pureBlack()
+                } else {
+                    baseColorScheme
+                }
+            base.liquidGlassSurfaces()
         }
 
     val motionScheme = remember { MotionScheme.expressive() }
@@ -202,4 +206,25 @@ fun Bitmap.extractThemeColor(): Color = ThemeColorExtractor().extractSeedColor(t
 internal object SystemBarAppearance {
     var imageOwners by mutableIntStateOf(0)
     var playerLightStatusBars by mutableStateOf<Boolean?>(null)
+}
+
+/**
+ * Liquid Glass across the whole app: every container token becomes a neutral white fill with the
+ * theme deciding only its alpha - 0.12 on a dark theme (clear glass), 0.55 on a light theme
+ * (frosted white). No accent colour enters a container, so a teal Material You theme cannot turn a
+ * glass surface teal. The page background itself (surface) stays opaque so text keeps its contrast.
+ */
+internal fun ColorScheme.liquidGlassSurfaces(): ColorScheme {
+    val dark = surface.luminance() < 0.5f
+    val glass = Color.White.copy(alpha = if (dark) 0.12f else 0.55f)
+    val glassStrong = Color.White.copy(alpha = if (dark) 0.16f else 0.65f)
+    val glassSoft = Color.White.copy(alpha = if (dark) 0.08f else 0.45f)
+    return copy(
+        surfaceContainerLowest = glassSoft,
+        surfaceContainerLow = glassSoft,
+        surfaceContainer = glass,
+        surfaceContainerHigh = glassStrong,
+        surfaceContainerHighest = glassStrong,
+        surfaceVariant = glass,
+    )
 }
