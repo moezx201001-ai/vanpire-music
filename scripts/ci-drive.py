@@ -250,32 +250,19 @@ def preview_shot(name):
 
 
 def to_dark_theme():
-    """Switch the app to its dark theme so the glass can be checked on both backgrounds."""
-    if not open_settings():
-        print('dark pass: settings not reachable')
-        return False
-    if not find(['Appearance'], 40):
-        print('dark pass: appearance not reachable')
-        return False
-    if not find(['Theme'], 40):
-        tap(['Appearance'], timeout=8)
-        time.sleep(1.5)
-    for _ in range(6):
-        if find(['Dark', 'Dark theme', 'Night'], 30):
-            break
-        sh('adb shell input swipe 160 520 160 200 300')
-        time.sleep(1.0)
-    got = tap(['Dark', 'Dark theme', 'Night'], timeout=6)
-    if not got:
-        dump('dark-theme-failure')
-        print('dark pass: no dark option found')
-        return False
-    time.sleep(2.5)
-    for _ in range(4):
-        if any(x in labels() for x in ('Home', 'Search', 'Library')):
-            break
-        sh('adb shell input keyevent KEYCODE_BACK')
-        time.sleep(1.5)
+    """Switch the system to dark mode and relaunch, so the app follows it.
+
+    Driving the in-app Appearance page turned out to be unreliable - the theme control is not on the
+    page the driver lands on - so this uses the platform switch instead, which the app follows when
+    its theme setting is the default 'follow system'.
+    """
+    sh('adb shell cmd uimode night yes')
+    time.sleep(3)
+    sh('adb shell am force-stop %s' % PKG)
+    time.sleep(1)
+    sh('adb shell monkey -p %s -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1' % PKG)
+    time.sleep(10)
+    print('dark pass: system night mode on, app relaunched')
     return True
 
 
