@@ -231,5 +231,13 @@ internal fun ColorScheme.liquidGlassSurfaces(): ColorScheme {
         primaryContainer = glass,
         secondaryContainer = glass,
         tertiaryContainer = glass,
+        // The "fixed" container family is what cards like the Wrapped banner actually use on a light
+        // theme, so they have to be neutral too or one card stays lavender among glass panes.
+        primaryFixed = glass,
+        primaryFixedDim = glass,
+        secondaryFixed = glass,
+        secondaryFixedDim = glass,
+        tertiaryFixed = glass,
+        tertiaryFixedDim = glass,
     )
 }
