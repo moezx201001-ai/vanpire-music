@@ -340,8 +340,10 @@ fun ExpressiveMiniPlayer(
                                             playbackActionIcon
                                                 ?: if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
                                         description = playLabel,
-                                        background = scheme.primary,
-                                        tint = scheme.onPrimary,
+                                        // Neutral glass, not the accent: the pill is already a pane, so the
+                                        // control reads as a slightly darker disc inside it.
+                                        background = scheme.onSurface.copy(alpha = 0.14f),
+                                        tint = scheme.onSurface,
                                         enabled = playbackEnabled,
                                         onClick = onTogglePlay,
                                     )

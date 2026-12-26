@@ -97,7 +97,7 @@ fun rememberLiquidGlassStyle(): LiquidGlassStyle {
         // The artwork backdrop scales with strength: 0.12x is a light frost, 1.7x is a heavy smear.
         blurScale = 0.12f + 1.58f * strength,
         fillAlpha = fillAlpha,
-        pillFrostAlpha = 0.55f,
+        pillFrostAlpha = 1f,
         // The sheet is nearly clear glass: the border and the specular arc show its edge, not the fill.
         sheetGlassAlpha = (0.10f + 0.10f * strength).coerceIn(0.10f, 0.20f),
         surfaceAlpha = fillAlpha,
