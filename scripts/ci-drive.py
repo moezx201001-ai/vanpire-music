@@ -249,6 +249,56 @@ def preview_shot(name):
         time.sleep(0.9)
 
 
+def to_dark_theme():
+    """Switch the app to its dark theme so the glass can be checked on both backgrounds."""
+    if not open_settings():
+        print('dark pass: settings not reachable')
+        return False
+    if not find(['Appearance'], 40):
+        print('dark pass: appearance not reachable')
+        return False
+    if not find(['Theme'], 40):
+        tap(['Appearance'], timeout=8)
+        time.sleep(1.5)
+    for _ in range(6):
+        if find(['Dark', 'Dark theme', 'Night'], 30):
+            break
+        sh('adb shell input swipe 160 520 160 200 300')
+        time.sleep(1.0)
+    got = tap(['Dark', 'Dark theme', 'Night'], timeout=6)
+    if not got:
+        dump('dark-theme-failure')
+        print('dark pass: no dark option found')
+        return False
+    time.sleep(2.5)
+    for _ in range(4):
+        if any(x in labels() for x in ('Home', 'Search', 'Library')):
+            break
+        sh('adb shell input keyevent KEYCODE_BACK')
+        time.sleep(1.5)
+    return True
+
+
+def dark_pass():
+    """Same two surfaces on the dark theme: home with the pill, and the now-playing sheet."""
+    if not to_dark_theme():
+        return
+    tap(['Home'], timeout=8)
+    time.sleep(2.0)
+    shot('screen-20-dark-home.png')
+    hit = None
+    for n in raw_nodes():
+        if n['clickable'] == 'true' and n['y1'] >= 540 and n['y2'] <= 640 and (n['x2'] - n['x1']) >= 240:
+            hit = n
+    if hit:
+        sh('adb shell input tap %d %d' % (hit['x1'] + 55, hit['y']))
+        time.sleep(4)
+    shot('screen-21-dark-sheet.png')
+    print('dark sheet labels:', labels()[:20])
+    tap(['Collapse'], timeout=5)
+    time.sleep(1.5)
+    shot('screen-22-dark-pill.png')
+
 def measure(tag):
     """Scroll the library list and read the renderer's own frame stats for that scroll."""
     sh('adb shell dumpsys gfxinfo %s reset >/dev/null 2>&1' % PKG)
@@ -359,6 +409,9 @@ def main():
     to_library()
     measure('glass-full')
     shot('screen-08-library.png')
+
+    # Same surfaces on the dark theme: the theme colour is what made the controls look tinted on his phone.
+    dark_pass()
 
 if __name__ == '__main__':
     main()
