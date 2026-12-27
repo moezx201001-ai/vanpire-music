@@ -13,6 +13,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -2371,6 +2372,14 @@ private fun MobileHomeShuffleFab(
         FloatingActionButton(
             onClick = onShuffle,
             shape = RoundedCornerShape(16.dp),
+            // The container is the neutral glass fill now, which is white on a white page: the rim is
+            // what makes the button read as a pane instead of a floating glyph.
+            modifier =
+                Modifier.border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    shape = RoundedCornerShape(16.dp),
+                ),
         ) {
             Icon(
                 MetrolistIcons.Rounded.Shuffle,
