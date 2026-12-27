@@ -119,7 +119,13 @@ def main():
     # proof shot. The app restores its last route on launch, so tap the Home tab first or this lands
     # on whatever screen the previous run left behind.
     if device_ok():
-        tap_bottom('Home')
+        # The app restores its last route, and a detail screen has no bottom bar at all: walk back to
+        # the tabs before looking for Home, or the swipe scrolls whatever was left open.
+        for _ in range(4):
+            if tap_bottom('Home'):
+                break
+            sh('adb shell input keyevent KEYCODE_BACK')
+            time.sleep(1.5)
         time.sleep(2.0)
         sh('adb shell input swipe 160 560 160 180 400')
         time.sleep(2.5)
