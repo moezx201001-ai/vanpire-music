@@ -130,7 +130,9 @@ enum class UpdateFailure { CHECK, NO_APK, DOWNLOAD, DIGEST, INSTALL }
 
 object AppUpdateManager {
     const val CHANNEL_ID = "updates"
-    private const val RELEASES_URL = "https://api.github.com/repos/MetrolistGroup/Metrolist/releases?per_page=50"
+    // The fork publishes its own builds as releases on the public repo; the upstream project's
+    // releases are a different app and would install the wrong thing.
+    private const val RELEASES_URL = "https://api.github.com/repos/moezx201001-ai/vanpire-music/releases?per_page=50"
     private const val NIGHTLY_RELEASE_URL = "https://api.github.com/repos/MetrolistGroup/Metrolist/releases/tags/$NIGHTLY_TAG"
     private const val NOTIFICATION_ID = 1400
     private const val INSTALL_RESULT_NOTIFICATION_ID = 1401
