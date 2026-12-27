@@ -155,6 +155,22 @@ def main():
     if device_ok():
         sh('adb shell am start -a android.intent.action.VIEW -d "https://music.youtube.com/watch?v=dQw4w9WgXcQ" -n %s/com.metrolist.android.MainActivity' % PKG)
         time.sleep(12.0)
+        # The deep link starts playback and leaves us on the tab with a mini player; the full player
+        # is one tap on that capsule, just above the floating navigation.
+        mini = None
+        for n in raw_nodes():
+            if n['clickable'] == 'true' and 380 < n['y'] < 450 and (n['x2'] - n['x1']) > 150:
+                mini = n
+                break
+        if mini is None:
+            print('FAIL: no mini player on screen after the deep link')
+            sys.exit(2)
+        sh('adb shell input tap %d %d' % (mini['x'], mini['y']))
+        time.sleep(4.0)
+        labels = [n['label'].lower() for n in raw_nodes() if n['label']]
+        if not any('lyric' in l for l in labels):
+            print('FAIL: the player did not open (no lyrics control on screen)')
+            sys.exit(2)
         shot('shot-10-player.png')
         sh('adb shell am start -n %s/com.metrolist.android.MainActivity --ei vanpire_lyrics_list 1' % PKG)
         time.sleep(4.0)
