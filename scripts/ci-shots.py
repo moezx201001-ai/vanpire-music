@@ -104,14 +104,14 @@ def main():
             shot('shot-04-playlist.png')
             print('playlist labels:', [n['label'] for n in raw_nodes() if n['label']][:18])
 
-    # Scrolled home last, so a slow or wedged device cannot cost the shots above: album art under the
-    # glass top bar is the Liquid Glass proof shot.
+    # Scrolled straight after the home shot: album art under the glass top bar is the Liquid Glass
+    # proof shot, and taking it here means no navigation can land it on the wrong screen.
     if device_ok():
-        sh('adb shell input keyevent KEYCODE_BACK')
-        time.sleep(1.0)
         sh('adb shell input swipe 160 560 160 180 400')
         time.sleep(2.5)
         shot('shot-07-home-scrolled.png')
+        sh('adb shell input swipe 160 180 160 560 300')
+        time.sleep(1.5)
     else:
         print('scrolled pass skipped: device not answering')
 
