@@ -97,18 +97,16 @@ private fun <T> FloatingNavigationBar(
     modifier: Modifier = Modifier,
 ) {
     val pillItems = items.filter { it.key != separateKey }
-    val separateItem = items.firstOrNull { it.key == separateKey }
     val glass = rememberLiquidGlassStyle()
 
-    Row(
+    // The capsule owns the screen width and the side margins itself. Doing it inside the bar's own
+    // row let the row measure wider than the screen, which pushed the last tab off the edge.
+    Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
-                // Inset from the sides and lifted off the bottom edge: a capsule, not a strip.
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
             modifier =
@@ -123,8 +121,8 @@ private fun <T> FloatingNavigationBar(
         ) {
             Row(
                 // Equal shares of the capsule, so every label gets the same room and none is clipped.
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 pillItems.forEach { item ->
@@ -132,39 +130,14 @@ private fun <T> FloatingNavigationBar(
                         item = item,
                         selected = item.key == selectedKey,
                         onClick = { onSelect(item.key) },
-                        // Equal shares: a label can never be squeezed out by its neighbours.
-                        modifier = Modifier.weight(1f).then(itemModifier(item.key)),
-                    )
-                }
-            }
-        }
-
-        if (separateItem != null) {
-            val selected = separateItem.key == selectedKey
-            val container by animateColorAsState(
-                if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                label = "floatingSearchContainer",
-            )
-            val content by animateColorAsState(
-                if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
-                label = "floatingSearchContent",
-            )
-            Surface(
-                onClick = { onSelect(separateItem.key) },
-                modifier =
-                    Modifier
-                        .size(FloatingBarHeight)
-                        .liquidGlassSurface(CircleShape, glass, MaterialTheme.colorScheme.surface)
-                        .then(itemModifier(separateItem.key)),
-                shape = CircleShape,
-                color = Color.Transparent,
-                contentColor = content,
-                shadowElevation = 0.dp,
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(
-                        imageVector = if (selected) separateItem.selectedIcon else separateItem.icon,
-                        contentDescription = separateItem.label,
+                        // The selected tab measures at its natural width so its label can never be
+                        // clipped at any font scale; the icon-only tabs share what is left.
+                        modifier =
+                            if (item.key == selectedKey) {
+                                Modifier.wrapContentWidth().then(itemModifier(item.key))
+                            } else {
+                                Modifier.weight(1f).then(itemModifier(item.key))
+                            },
                     )
                 }
             }
@@ -203,7 +176,7 @@ private fun <T> FloatingNavigationItem(
                     role = Role.Tab,
                     interactionSource = remember { MutableInteractionSource() },
                     indication = ripple(),
-                ).padding(horizontal = 16.dp),
+                ).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
