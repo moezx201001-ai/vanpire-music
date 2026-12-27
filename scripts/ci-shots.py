@@ -74,7 +74,9 @@ def main():
     shot('shot-01-launch.png')
 
     # Onboarding, bounded.
-    for _ in range(4):
+    # The walk is six onboarding pages; four tries left the app stuck on "Step 5 of 6" and every
+    # later shot captured the settings page instead of Home.
+    for _ in range(10):
         labels = [n['label'].lower() for n in raw_nodes() if n['label']]
         if any(x in labels for x in ('home', 'search', 'library')):
             break
