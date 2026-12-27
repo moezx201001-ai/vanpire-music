@@ -206,7 +206,9 @@ fun MetrolistNavigationScaffold(
         navigationVisible = navigationVisible,
         floatingNavigation = useFloatingNavigation,
         onFloatingNavigationOccupiedHeightChanged = onFloatingNavigationOccupiedHeightChanged,
-        floatingSeparateKey = Screen.Search.takeIf { it in screens },
+        // Every tab lives inside the floating capsule: a separate button beside it left an
+        // unlabelled indicator next to the bar and pushed the last label off its edge.
+        floatingSeparateKey = null,
         navigationSuiteType = navigationSuiteType,
         navigationSuiteColors =
             NavigationSuiteDefaults.colors(
