@@ -155,11 +155,12 @@ def main():
     if device_ok():
         tap_bottom('Home')
         time.sleep(1.5)
-        tiles = [n for n in raw_nodes() if n['clickable'] == 'true' and 480 < n['y'] < 900 and (n['x2'] - n['x1']) > 60]
+        # The emulator screen is 320x640: the speed dial grid sits around y 330-600.
+        tiles = [n for n in raw_nodes() if n['clickable'] == 'true' and 300 < n['y'] < 600 and (n['x2'] - n['x1']) > 60]
         if tiles:
             sh('adb shell input tap %d %d' % (tiles[0]['x'], tiles[0]['y']))
             time.sleep(3.5)
-            rows = [n for n in raw_nodes() if n['clickable'] == 'true' and n['y'] > 500 and n['label']]
+            rows = [n for n in raw_nodes() if n['clickable'] == 'true' and 200 < n['y'] < 600 and n['label']]
             if rows:
                 sh('adb shell input tap %d %d' % (rows[0]['x'], rows[0]['y']))
                 time.sleep(6.0)
