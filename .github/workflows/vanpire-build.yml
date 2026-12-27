@@ -13,7 +13,6 @@ on:
         default: ''
   push:
     branches: [vanpire]
-    tags: ['vanpire-*']
 
 jobs:
   build:
@@ -138,3 +137,37 @@ jobs:
             shot-*.png
             gfxinfo*.txt
           if-no-files-found: warn
+
+  # Publishes the APK the smoke job just proved launches, so the in-app updater has a stable source:
+  # a public GitHub release, never a file host whose links expire.
+  release:
+    needs: [build, smoke]
+    if: needs.build.result == 'success' && needs.smoke.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: vanpire-release-apk
+          path: apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          APK=$(ls apk/*.apk | head -1)
+          TAG="vanpire-${GITHUB_RUN_NUMBER}"
+          OUT="vanpire-${GITHUB_RUN_NUMBER}.apk"
+          cp "$APK" "$OUT"
+          echo "publishing $OUT as $TAG"
+          gh release create "$TAG" "$OUT" \
+            --title "vanpire build ${GITHUB_RUN_NUMBER}" \
+            --notes "Signed release APK from commit ${GITHUB_SHA}. Install over a previous vanpire build; Android keeps the existing app data." \
+            --latest
+          gh release view "$TAG" --json tagName,assets --jq '{tag: .tagName, assets: [.assets[].name]}'
