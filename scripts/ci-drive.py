@@ -258,6 +258,12 @@ def preview_shot(name):
         time.sleep(0.9)
 
 
+def device_responsive():
+    """One cheap round trip. Night mode restarts system UI and can leave the emulator wedged, and
+    every later adb call would then burn its timeout, which is what stalled whole smoke jobs."""
+    return 'ok' in sh('adb shell echo ok')
+
+
 def to_dark_theme():
     """Switch the system to dark mode and relaunch, so the app follows it.
 
@@ -267,6 +273,9 @@ def to_dark_theme():
     """
     sh('adb shell cmd uimode night yes')
     time.sleep(3)
+    if not device_responsive():
+        print('dark pass: device unresponsive after night mode, skipping the dark captures')
+        return False
     sh('adb shell am force-stop %s' % PKG)
     time.sleep(1)
     sh('adb shell monkey -p %s -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1' % PKG)
