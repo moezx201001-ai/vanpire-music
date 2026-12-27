@@ -638,6 +638,13 @@ private fun Dice(
                 .navigationPopupSource(shape)
                 .clip(shape)
                 .background(MaterialTheme.colorScheme.secondaryContainer)
+                // A neutral fill is invisible on a white page, so every glass pane carries a hairline
+                // rim. Without it the surprise tile reads as a stray dot floating on the grid.
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    shape = shape,
+                )
                 .focusedItemBorder(shape)
                 .onPreviewKeyEvent { event ->
                     if (event.type == KeyEventType.KeyDown &&
