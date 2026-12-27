@@ -935,7 +935,9 @@ fun MobileApp(
                     },
                     // The floating bar already reserves the bottom system inset.
                     modifier = Modifier.consumeWindowInsets(PaddingValues(bottom = floatingContentInset)),
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    // Transparent so the page backdrop painted behind the scaffold shows through, and
+                    // the glass above it has something to smear.
+                    containerColor = Color.Transparent,
                     topBar = {
                         if (isTopLevelRoute) {
                             // Glass over the scrolling page: the bar carries no fill of its own, it samples

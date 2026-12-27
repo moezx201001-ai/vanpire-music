@@ -102,6 +102,7 @@ import com.metrolist.shared.ui.utils.DragScrollableColumn
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import com.metrolist.shared.ui.components.AppBackdrop
 import com.metrolist.shared.ui.components.liquidGlassSource
 
 class AdaptiveNavigationItem<T>(
@@ -409,6 +410,9 @@ fun <T> AdaptiveNavigationScaffold(
                             .liquidGlassSource()
                             .then(if (floatingBar || slimBar) Modifier.clipToBounds() else Modifier),
                     ) {
+                        // The backdrop is inside the captured region on purpose: the glass surfaces
+                        // sample this layer, so the wash has to be part of it.
+                        AppBackdrop()
                         // Custom navigation layouts use the same content color as a Material surface.
                         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = content)
                     }

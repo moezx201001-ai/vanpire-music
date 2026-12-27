@@ -188,13 +188,8 @@ private fun SectionActionButton(
     isWide: Boolean = false,
 ) {
     val boxSize = if (isWide) 56.dp else 48.dp
+    val surfaceSize = Modifier.size(40.dp, 32.dp)
     val iconSize = 20.dp
-    // Glass, not a painted chip: the button samples the page behind it and blurs it.
-    val glass = rememberLiquidGlassStyle()
-    val surfaceSize =
-        Modifier
-            .size(40.dp, 32.dp)
-            .liquidGlassSurface(RoundedCornerShape(100.dp), glass, MaterialTheme.colorScheme.surfaceContainerHigh)
 
     Box(
         modifier = Modifier.size(boxSize),
@@ -214,7 +209,8 @@ private fun SectionActionButton(
             Surface(
                 modifier = surfaceSize,
                 shape = RoundedCornerShape(100.dp),
-                color = Color.Transparent,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
                 onClick = onClick,
                 content = content,
             )
@@ -222,7 +218,8 @@ private fun SectionActionButton(
             Surface(
                 modifier = surfaceSize,
                 shape = RoundedCornerShape(100.dp),
-                color = Color.Transparent,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
                 content = content,
             )
         }
