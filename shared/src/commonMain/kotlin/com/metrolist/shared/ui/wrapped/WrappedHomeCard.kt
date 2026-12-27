@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
@@ -97,8 +98,11 @@ private fun WrappedHomeCardContent(
     val dark = c.surface.luminance() < 0.5f
     val container = if (dark) c.primaryContainer else c.primaryFixed
     val content = if (dark) c.onPrimaryContainer else c.onPrimaryFixed
-    val badge = if (dark) c.tertiary else c.tertiaryFixedDim
-    val onBadge = if (dark) c.onTertiary else c.onTertiaryFixed
+    // The burst behind the year is a fill, so it must not carry the accent: on a Material You dark
+    // theme tertiary is the wallpaper's pink and it turned the badge into a lavender starburst.
+    // Neutral chip instead - white glass on dark, a soft grey on light - with onSurface ink.
+    val badge = if (dark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.06f)
+    val onBadge = c.onSurface
     val playback = LocalPlaybackController.current
     val isPlaying by remember(playback) { playback.state.map { it.isPlaying }.distinctUntilChanged() }
         .collectAsState(playback.state.value.isPlaying)
