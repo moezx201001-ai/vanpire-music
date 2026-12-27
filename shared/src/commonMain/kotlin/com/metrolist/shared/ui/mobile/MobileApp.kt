@@ -1226,7 +1226,12 @@ fun MobileApp(
                                                 contentPadding =
                                                     PaddingValues(
                                                         top = padding.calculateTopPadding(),
-                                                        bottom = playerContentPadding,
+                                                        // Clear the floating shuffle button: it floats 16dp
+                                                        // above the content edge and is 56dp tall, so without
+                                                        // this it lands on the last row of the speed dial.
+                                                        bottom =
+                                                            playerContentPadding +
+                                                                if (showFloatingActions.value) 80.dp else 0.dp,
                                                     ),
                                                 listState = homeListState,
                                                 onLoadMore = homeViewModel::loadMoreSections,
