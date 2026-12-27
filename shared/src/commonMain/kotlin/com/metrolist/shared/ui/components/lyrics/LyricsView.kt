@@ -283,6 +283,22 @@ fun LyricsView(
     if (!isDesktop) NavigationBackHandler(enabled = isSelectionMode, onBack = selection::clear)
     val currentSongKey = songId?.toString()
     val isLrcSynced = remember(lyrics) { LyricsUtils.hasPlaybackTiming(lyrics) }
+    // The list layout is a reading mode, not a player: it keeps every line the same size and marks
+    // the one playing instead of animating around it.
+    if (Settings.shared.lyricsListView) {
+        LyricsListView(
+            lyrics = lyrics,
+            currentPosition = currentPosition,
+            onSeek = { onSeek(it, PlaybackSeekSource("lyrics_list_tap")) },
+            textColor = textColor,
+            modifier = modifier,
+            textSizeSp = Settings.shared.lyricsTextSize * textSizeMultiplier * 0.55f,
+            isSynced = isLrcSynced,
+            autoScroll = Settings.shared.lyricsAutoScroll,
+            noLyricsText = noLyricsText,
+        )
+        return
+    }
     var isAutoScrollEnabled by remember(currentSongKey, lyrics) { mutableStateOf(Settings.shared.lyricsAutoScroll) }
     var pendingSeekLineIndex by remember(currentSongKey, lyrics) { mutableStateOf<Int?>(null) }
     var isFirstPass by remember(songId, lyrics, effectiveOffsetMs) { mutableStateOf(true) }

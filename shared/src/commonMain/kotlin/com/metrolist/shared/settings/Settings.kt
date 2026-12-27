@@ -588,6 +588,9 @@ class Settings(
     var activeLyricsTextPosition by preference(ActiveLyricsTextPositionKey, "CENTER")
     var lyricsShareImageStyle by preference(LyricsShareImageStyleKey, "")
     var lyricsAutoScroll by preference(true)
+
+    /** Plain list layout for the lyrics panel instead of the synced scrolling view. */
+    var lyricsListView by preference("lyricsListView", false)
     var lyricsProviderOrder by preference(LyricsProvider.userConfigurable.joinToString(",") { it.name })
     var lyricsEnabledProviders by preference("")
     var lyricsYoutubeCaptionsEnabled by preference(LyricsYoutubeCaptionsEnabledKey, true)
