@@ -216,9 +216,12 @@ internal object SystemBarAppearance {
  */
 internal fun ColorScheme.liquidGlassSurfaces(): ColorScheme {
     val dark = surface.luminance() < 0.5f
-    val glass = Color.White.copy(alpha = if (dark) 0.12f else 0.55f)
-    val glassStrong = Color.White.copy(alpha = if (dark) 0.16f else 0.65f)
-    val glassSoft = Color.White.copy(alpha = if (dark) 0.08f else 0.45f)
+    // Translucent, not opaque: the page backdrop wash has to read through a card for it to look like
+    // glass at all. 0.60 on a light theme and 0.40 on a dark one lets the warm and cool blooms shift
+    // under the panels as the page scrolls.
+    val glass = Color.White.copy(alpha = if (dark) 0.40f else 0.60f)
+    val glassStrong = Color.White.copy(alpha = if (dark) 0.45f else 0.65f)
+    val glassSoft = Color.White.copy(alpha = if (dark) 0.30f else 0.50f)
     return copy(
         surfaceContainerLowest = glassSoft,
         surfaceContainerLow = glassSoft,

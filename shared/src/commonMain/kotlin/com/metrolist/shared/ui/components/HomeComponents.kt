@@ -188,7 +188,7 @@ private fun SectionActionButton(
     isWide: Boolean = false,
 ) {
     val boxSize = if (isWide) 56.dp else 48.dp
-    val surfaceSize = Modifier.size(40.dp, 32.dp)
+    val surfaceSize = Modifier.size(40.dp, 32.dp).glassCard(RoundedCornerShape(100.dp))
     val iconSize = 20.dp
 
     Box(

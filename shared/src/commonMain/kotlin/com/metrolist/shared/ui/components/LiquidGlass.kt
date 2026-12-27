@@ -265,3 +265,29 @@ fun LiquidGlassPreview(
         }
     }
 }
+
+/**
+ * The cheap half of glass for surfaces that sit inside the captured page: a soft diagonal highlight
+ * across the top-left corner and a hairline rim. No blur, no capture, so it costs one gradient draw
+ * and works over the translucent fills the theme already provides.
+ */
+fun Modifier.glassCard(shape: Shape): Modifier =
+    this
+        .clip(shape)
+        .drawWithCache {
+            val outline = shape.createOutline(size, layoutDirection, this)
+            val specular =
+                Brush.linearGradient(
+                    0f to Color.White.copy(alpha = 0.34f),
+                    0.45f to Color.White.copy(alpha = 0.10f),
+                    1f to Color.Transparent,
+                    start = Offset.Zero,
+                    end = Offset(size.width * 0.85f, size.height * 1.1f),
+                )
+            val rim = Color.White.copy(alpha = 0.22f)
+            onDrawWithContent {
+                drawContent()
+                drawOutline(outline, specular)
+                drawOutline(outline, rim, style = Stroke(width = 1.dp.toPx()))
+            }
+        }
