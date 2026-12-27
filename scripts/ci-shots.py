@@ -169,11 +169,13 @@ def main():
             print('no mini player node, tapping the capsule position')
             sh('adb shell input tap 160 415')
         time.sleep(4.0)
-        labels = [n['label'].lower() for n in raw_nodes() if n['label']]
-        if not any('lyric' in l for l in labels):
-            print('FAIL: the player did not open (no lyrics control on screen)')
-            sys.exit(2)
+        # Capture first, always: the picture is the evidence even when the check below fails.
         shot('shot-10-player.png')
+        labels = [n['label'] for n in raw_nodes() if n['label']]
+        print('player labels:', labels[:30])
+        if not any('lyric' in l.lower() for l in labels):
+            print('FAIL: no lyrics control on the player screen (labels above)')
+            sys.exit(2)
         sh('adb shell am start -n %s/com.metrolist.android.MainActivity --ei vanpire_lyrics_list 1' % PKG)
         time.sleep(4.0)
         shot('shot-11-player-lyrics-list.png')
