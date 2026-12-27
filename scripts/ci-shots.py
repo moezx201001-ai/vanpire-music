@@ -150,6 +150,29 @@ def main():
     else:
         print('scrolled pass skipped: device not answering')
 
+    # Player and lyrics: the list layout needs a picture, not a description. Best effort, every step
+    # guarded, because a slow emulator can miss a tap.
+    if device_ok():
+        tap_bottom('Home')
+        time.sleep(1.5)
+        tiles = [n for n in raw_nodes() if n['clickable'] == 'true' and 480 < n['y'] < 900 and (n['x2'] - n['x1']) > 60]
+        if tiles:
+            sh('adb shell input tap %d %d' % (tiles[0]['x'], tiles[0]['y']))
+            time.sleep(3.5)
+            rows = [n for n in raw_nodes() if n['clickable'] == 'true' and n['y'] > 500 and n['label']]
+            if rows:
+                sh('adb shell input tap %d %d' % (rows[0]['x'], rows[0]['y']))
+                time.sleep(6.0)
+                # The mini player sits just above the floating bar.
+                sh('adb shell input tap 160 545')
+                time.sleep(3.0)
+                shot('shot-10-player.png')
+                sh('adb shell am start -n %s/com.metrolist.android.MainActivity --ei vanpire_lyrics_list 1' % PKG)
+                time.sleep(3.0)
+                shot('shot-11-player-lyrics-list.png')
+                sh('adb shell am start -n %s/com.metrolist.android.MainActivity --ei vanpire_lyrics_list 0' % PKG)
+                time.sleep(1.5)
+
     # Dark, only if the device still answers after the system switch.
     sh('adb shell cmd uimode night yes')
     time.sleep(3)
