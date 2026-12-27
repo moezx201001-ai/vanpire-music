@@ -140,6 +140,13 @@ def main():
         shot('shot-09-home-scrolled-clear.png')
         sh('adb shell am start -n %s/com.metrolist.android.MainActivity --ei vanpire_glass_transparency 45' % PKG)
         time.sleep(2.0)
+        # Frame cost of the current single-capture glass, for the cards tradeoff: reset, scroll, read.
+        sh('adb shell dumpsys gfxinfo %s reset' % PKG)
+        for _ in range(4):
+            sh('adb shell input swipe 160 520 160 220 250')
+            time.sleep(0.4)
+        sh('adb shell dumpsys gfxinfo %s > gfxinfo-scroll.txt' % PKG)
+        print('gfxinfo captured')
     else:
         print('scrolled pass skipped: device not answering')
 
