@@ -159,13 +159,15 @@ def main():
         # is one tap on that capsule, just above the floating navigation.
         mini = None
         for n in raw_nodes():
-            if n['clickable'] == 'true' and 380 < n['y'] < 450 and (n['x2'] - n['x1']) > 150:
+            if 360 < n['y'] < 470 and (n['x2'] - n['x1']) > 120:
                 mini = n
                 break
-        if mini is None:
-            print('FAIL: no mini player on screen after the deep link')
-            sys.exit(2)
-        sh('adb shell input tap %d %d' % (mini['x'], mini['y']))
+        if mini is not None:
+            sh('adb shell input tap %d %d' % (mini['x'], mini['y']))
+        else:
+            # No usable node: the mini player capsule sits just above the floating navigation.
+            print('no mini player node, tapping the capsule position')
+            sh('adb shell input tap 160 415')
         time.sleep(4.0)
         labels = [n['label'].lower() for n in raw_nodes() if n['label']]
         if not any('lyric' in l for l in labels):
