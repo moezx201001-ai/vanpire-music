@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -98,6 +99,11 @@ private fun <T> FloatingNavigationBar(
 ) {
     val pillItems = items.filter { it.key != separateKey }
     val glass = rememberLiquidGlassStyle()
+    // Diagnostic for the screenshot pass: without these numbers the tab layout is guesswork.
+    val density = LocalDensity.current
+    LaunchedEffect(pillItems.size) {
+        println("VanpireNav items=${pillItems.size} labels=${pillItems.map { it.label }} separate=$separateKey")
+    }
 
     // The capsule owns the screen width and the side margins itself. Doing it inside the bar's own
     // row let the row measure wider than the screen, which pushed the last tab off the edge.
@@ -106,13 +112,15 @@ private fun <T> FloatingNavigationBar(
             modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp)
+                .onSizeChanged { println("VanpireNav barPx=${it.width} dp=${with(density) { it.width.toDp() }}") },
     ) {
         Surface(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .height(FloatingBarHeight)
+                    .onSizeChanged { println("VanpireNav capsulePx=${it.width} dp=${with(density) { it.width.toDp() }}") }
                     .liquidGlassSurface(CircleShape, glass, MaterialTheme.colorScheme.surface),
             shape = CircleShape,
             color = Color.Transparent,
