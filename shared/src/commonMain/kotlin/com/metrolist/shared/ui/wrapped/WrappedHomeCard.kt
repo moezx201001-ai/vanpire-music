@@ -39,6 +39,8 @@ import com.metrolist.shared.generated.resources.wrapped_home_card_dismissed
 import com.metrolist.shared.generated.resources.wrapped_home_title
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
+import com.metrolist.shared.ui.components.liquidGlassSurface
+import com.metrolist.shared.ui.components.rememberLiquidGlassStyle
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.utils.toPolygonShape
@@ -96,7 +98,8 @@ private fun WrappedHomeCardContent(
 ) {
     val c = MaterialTheme.colorScheme
     val dark = c.surface.luminance() < 0.5f
-    val container = if (dark) c.primaryContainer else c.primaryFixed
+    val glass = rememberLiquidGlassStyle()
+    val cardShape = RoundedCornerShape(24.dp)
     val content = if (dark) c.onPrimaryContainer else c.onPrimaryFixed
     // The burst behind the year is a fill, so it must not carry the accent: on a Material You dark
     // theme tertiary is the wallpaper's pink and it turned the badge into a lavender starburst.
@@ -110,9 +113,13 @@ private fun WrappedHomeCardContent(
     val turn = rememberArtworkShapeRotation(spinning = isPlaying, motionEnabled = wrappedMotionEnabled())
     Surface(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(24.dp),
-        color = container,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .liquidGlassSurface(cardShape, glass, c.surfaceContainerHigh),
+        shape = cardShape,
+        color = Color.Transparent,
         contentColor = content,
     ) {
         Row(

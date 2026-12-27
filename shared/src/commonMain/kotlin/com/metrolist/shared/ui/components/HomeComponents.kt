@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -187,8 +188,13 @@ private fun SectionActionButton(
     isWide: Boolean = false,
 ) {
     val boxSize = if (isWide) 56.dp else 48.dp
-    val surfaceSize = Modifier.size(40.dp, 32.dp)
     val iconSize = 20.dp
+    // Glass, not a painted chip: the button samples the page behind it and blurs it.
+    val glass = rememberLiquidGlassStyle()
+    val surfaceSize =
+        Modifier
+            .size(40.dp, 32.dp)
+            .liquidGlassSurface(RoundedCornerShape(100.dp), glass, MaterialTheme.colorScheme.surfaceContainerHigh)
 
     Box(
         modifier = Modifier.size(boxSize),
@@ -208,9 +214,7 @@ private fun SectionActionButton(
             Surface(
                 modifier = surfaceSize,
                 shape = RoundedCornerShape(100.dp),
-                // Neutral glass with a rim, not the accent fill: the accent is ink in this app.
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                color = Color.Transparent,
                 onClick = onClick,
                 content = content,
             )
@@ -218,8 +222,7 @@ private fun SectionActionButton(
             Surface(
                 modifier = surfaceSize,
                 shape = RoundedCornerShape(100.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                color = Color.Transparent,
                 content = content,
             )
         }

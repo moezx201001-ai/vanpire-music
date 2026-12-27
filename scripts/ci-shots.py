@@ -86,6 +86,13 @@ def main():
     shot('shot-02-home.png')
     print('home labels:', [n['label'] for n in raw_nodes() if n['label']][:18])
 
+    # Scrolled so album art sits behind the glass top bar: this is the Liquid Glass proof shot.
+    sh('adb shell input swipe 160 560 160 180 400')
+    time.sleep(2.0)
+    shot('shot-07-home-scrolled.png')
+    sh('adb shell input swipe 160 180 160 560 300')
+    time.sleep(1.5)
+
     if tap_one(['Library']):
         time.sleep(2.0)
         shot('shot-03-library.png')
@@ -113,6 +120,11 @@ def main():
     sh('adb shell monkey -p %s -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1' % PKG)
     time.sleep(10)
     shot('shot-05-dark-home.png')
+    sh('adb shell input swipe 160 560 160 180 400')
+    time.sleep(2.0)
+    shot('shot-08-dark-home-scrolled.png')
+    sh('adb shell input swipe 160 180 160 560 300')
+    time.sleep(1.5)
     if tap_one(['Library']):
         time.sleep(2.0)
         shot('shot-06-dark-library.png')
