@@ -153,6 +153,11 @@ def main():
     # Player and lyrics, by deep link rather than by tapping: a watch URL opens the player directly,
     # where every tap-based path so far has landed on an empty playlist.
     if device_ok():
+        # A local file with a sidecar .lrc: lyrics that do not depend on a provider answering.
+        sh('adb push scripts/fixtures/vanpire-lyrics-test.mp3 /sdcard/Music/vanpire-lyrics-test.mp3')
+        sh('adb push scripts/fixtures/vanpire-lyrics-test.lrc /sdcard/Music/vanpire-lyrics-test.lrc')
+        sh('adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Music/vanpire-lyrics-test.mp3')
+        time.sleep(2.0)
         sh('adb shell am start -a android.intent.action.VIEW -d "https://music.youtube.com/watch?v=dQw4w9WgXcQ" -n %s/com.metrolist.android.MainActivity' % PKG)
         time.sleep(12.0)
         # The deep link starts playback and leaves us on the tab with a mini player; the full player
