@@ -913,7 +913,9 @@ fun MobileApp(
                 onSelect = ::selectTab,
                 navigationVisible = routeStack.isEmpty(),
                 floatingNavigation = useFloatingNavBar,
-                floatingSeparateKey = MobileRoute.Search.takeIf { it in visibleTabRoutes },
+                // All three tabs live inside the capsule: a separate button outside it left an
+                // unlabelled indicator floating beside it and clipped the last label.
+                floatingSeparateKey = null,
                 onFloatingNavigationHeightChanged = { floatingNavBarHeight = it },
                 navigationSuiteType = adaptiveLayout.navigationSuiteType,
                 navigationItemVerticalArrangement = Arrangement.Center,

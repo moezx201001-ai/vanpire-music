@@ -104,7 +104,9 @@ fun rememberLiquidGlassStyle(): LiquidGlassStyle {
         borderAlpha = 0.10f + 0.30f * strength,
         // Thin glass shows its specular edge much more, thick glass shows a stronger rim.
         highlightAlpha = (0.12f + 0.70f * transparency).coerceIn(0f, 0.9f),
-        rimAlpha = (0.08f + 0.42f * strength).coerceIn(0f, 0.55f),
+        // At high transparency the rim is the only thing separating the glass from the artwork, so
+        // it keeps a visible floor instead of fading out with the fill.
+        rimAlpha = (0.20f + 0.40f * strength).coerceIn(0.18f, 0.60f),
         shadowElevation = (2f + 10f * strength).dp,
     )
 }

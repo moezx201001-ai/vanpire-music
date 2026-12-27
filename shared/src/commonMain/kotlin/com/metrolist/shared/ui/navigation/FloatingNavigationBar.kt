@@ -102,16 +102,17 @@ private fun <T> FloatingNavigationBar(
     Row(
         modifier =
             modifier
-                .wrapContentWidth()
+                .fillMaxWidth()
                 .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                // Inset from the sides and lifted off the bottom edge: a capsule, not a strip.
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
             modifier =
                 Modifier
-                    .wrapContentWidth()
+                    .fillMaxWidth()
                     .height(FloatingBarHeight)
                     .liquidGlassSurface(CircleShape, glass, MaterialTheme.colorScheme.surface),
             shape = CircleShape,
@@ -120,7 +121,8 @@ private fun <T> FloatingNavigationBar(
             shadowElevation = 0.dp,
         ) {
             Row(
-                modifier = Modifier.wrapContentWidth().padding(horizontal = 8.dp),
+                // Equal shares of the capsule, so every label gets the same room and none is clipped.
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -129,7 +131,8 @@ private fun <T> FloatingNavigationBar(
                         item = item,
                         selected = item.key == selectedKey,
                         onClick = { onSelect(item.key) },
-                        modifier = itemModifier(item.key),
+                        // Equal shares: a label can never be squeezed out by its neighbours.
+                        modifier = Modifier.weight(1f).then(itemModifier(item.key)),
                     )
                 }
             }
