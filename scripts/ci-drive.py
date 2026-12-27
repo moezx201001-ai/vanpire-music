@@ -22,7 +22,16 @@ CHROME = {
 
 
 def sh(cmd):
-    return subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout
+    """Run a shell command with a hard timeout.
+
+    uiautomator dump hangs when the UI is busy, and a single unbounded call stalled a whole smoke job
+    for thirty minutes twice. Every call is bounded now, and a timeout is reported rather than raised.
+    """
+    try:
+        return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=45).stdout
+    except subprocess.TimeoutExpired:
+        print('timeout:', cmd)
+        return ''
 
 
 def raw_nodes():
