@@ -215,6 +215,8 @@ import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.BottomSheet
 import com.metrolist.shared.ui.components.COLLAPSED_ANCHOR
 import com.metrolist.shared.ui.components.ChipShelf
+import com.metrolist.shared.ui.components.liquidGlassSurface
+import com.metrolist.shared.ui.components.rememberLiquidGlassStyle
 import com.metrolist.shared.ui.components.DynamicNotificationPill
 import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
 import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
@@ -936,6 +938,19 @@ fun MobileApp(
                     containerColor = MaterialTheme.colorScheme.surface,
                     topBar = {
                         if (isTopLevelRoute) {
+                            // Glass over the scrolling page: the bar carries no fill of its own, it samples
+                            // whatever passes underneath and blurs it. A bar over a flat page colour with a
+                            // painted fill can never read as glass.
+                            val topBarGlass = rememberLiquidGlassStyle()
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .liquidGlassSurface(
+                                        RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
+                                        topBarGlass,
+                                        MaterialTheme.colorScheme.surface,
+                                    ),
+                            ) {
                             TopAppBar(
                                 title = {
                                     Text(
@@ -1039,16 +1054,13 @@ fun MobileApp(
                                 },
                                 colors =
                                     TopAppBarDefaults.topAppBarColors(
-                                        containerColor =
-                                            if (pureBlack) {
-                                                Color.Black
-                                            } else {
-                                                MaterialTheme.colorScheme.surfaceContainer
-                                            },
+                                        containerColor = Color.Transparent,
+                                        scrolledContainerColor = Color.Transparent,
                                         titleContentColor = MaterialTheme.colorScheme.onSurface,
                                         actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     ),
                             )
+                            }
                         }
                     },
                     bottomBar = {
@@ -1155,7 +1167,14 @@ fun MobileApp(
                                         modifier =
                                             Modifier
                                                 .fillMaxSize()
-                                                .padding(routePadding)
+                                                .padding(
+                                                    PaddingValues(
+                                                        start = routePadding.calculateStartPadding(layoutDirection),
+                                                        top = 0.dp,
+                                                        end = routePadding.calculateEndPadding(layoutDirection),
+                                                        bottom = routePadding.calculateBottomPadding(),
+                                                    ),
+                                                )
                                                 .nestedScroll(fabNestedScrollConnection),
                                     ) {
                                         val pullToRefreshState = rememberPullToRefreshState()
@@ -1203,7 +1222,12 @@ fun MobileApp(
                                                     ) { derivedStateOf { playerState.currentSong?.id } },
                                                 isPlaying = remember(playbackController) { derivedStateOf { playerState.isPlaying } },
                                                 isItemEnabled = isHomeItemEnabled,
-                                                contentPadding = PaddingValues(bottom = playerContentPadding),
+                                                // Starts below the glass bar but scrolls under it.
+                                                contentPadding =
+                                                    PaddingValues(
+                                                        top = padding.calculateTopPadding(),
+                                                        bottom = playerContentPadding,
+                                                    ),
                                                 listState = homeListState,
                                                 onLoadMore = homeViewModel::loadMoreSections,
                                                 modifier = Modifier.fillMaxSize(),
