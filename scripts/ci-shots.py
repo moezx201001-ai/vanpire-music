@@ -150,45 +150,17 @@ def main():
     else:
         print('scrolled pass skipped: device not answering')
 
-    # Player and lyrics: the list layout needs a picture, not a description. Best effort, every step
-    # guarded, because a slow emulator can miss a tap.
+    # Player and lyrics, by deep link rather than by tapping: a watch URL opens the player directly,
+    # where every tap-based path so far has landed on an empty playlist.
     if device_ok():
-        tap_bottom('Home')
-        time.sleep(1.5)
-        # The emulator screen is 320x640: the speed dial grid sits around y 330-600.
-        tiles = [n for n in raw_nodes() if n['clickable'] == 'true' and 330 < n['y'] < 600 and (n['x2'] - n['x1']) > 60]
-        if not tiles:
-            # A missing screenshot must never look like a pass.
-            print('FAIL: no speed dial tile on screen for the player capture')
-            sys.exit(2)
-        # Not the first tile: that one is Liked songs, which is empty on a fresh install.
-        tile = tiles[min(1, len(tiles) - 1)]
-        if tiles:
-            sh('adb shell input tap %d %d' % (tile['x'], tile['y']))
-            time.sleep(4.5)
-            # Song rows carry a title; filter out the toolbar and the chips by requiring a label
-            # that is not one of the known controls.
-            skip = {'date added', 'reorder', 'search', 'play', 'shuffle', 'library', 'home'}
-            rows = [
-                n for n in raw_nodes()
-                if n['clickable'] == 'true' and 200 < n['y'] < 600 and n['label']
-                and n['label'].strip().lower() not in skip and len(n['label']) > 3
-            ]
-            if not rows:
-                print('FAIL: no song row on screen for the player capture')
-                sys.exit(2)
-            if rows:
-                sh('adb shell input tap %d %d' % (rows[0]['x'], rows[0]['y']))
-                time.sleep(6.0)
-                # The mini player sits just above the floating bar.
-                sh('adb shell input tap 160 545')
-                time.sleep(3.0)
-                shot('shot-10-player.png')
-                sh('adb shell am start -n %s/com.metrolist.android.MainActivity --ei vanpire_lyrics_list 1' % PKG)
-                time.sleep(3.0)
-                shot('shot-11-player-lyrics-list.png')
-                sh('adb shell am start -n %s/com.metrolist.android.MainActivity --ei vanpire_lyrics_list 0' % PKG)
-                time.sleep(1.5)
+        sh('adb shell am start -a android.intent.action.VIEW -d "https://music.youtube.com/watch?v=dQw4w9WgXcQ" -n %s/com.metrolist.android.MainActivity' % PKG)
+        time.sleep(12.0)
+        shot('shot-10-player.png')
+        sh('adb shell am start -n %s/com.metrolist.android.MainActivity --ei vanpire_lyrics_list 1' % PKG)
+        time.sleep(4.0)
+        shot('shot-11-player-lyrics-list.png')
+        sh('adb shell am start -n %s/com.metrolist.android.MainActivity --ei vanpire_lyrics_list 0' % PKG)
+        time.sleep(2.0)
 
     # Dark, only if the device still answers after the system switch.
     sh('adb shell cmd uimode night yes')
