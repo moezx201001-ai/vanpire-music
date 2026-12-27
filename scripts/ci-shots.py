@@ -59,6 +59,17 @@ def tap_one(candidates, tries=3):
     return False
 
 
+def tap_bottom(label, min_y=440):
+    """Tap a bottom-navigation item by label, ignoring the same word in a page title."""
+    for n in raw_nodes():
+        if n['label'].lower() == label.lower() and n['y'] >= min_y:
+            print('tap bottom %r' % n['label'])
+            sh('adb shell input tap %d %d' % (n['x'], n['y']))
+            return True
+    print('no bottom tab for', label)
+    return False
+
+
 def shot(name):
     sh('adb exec-out screencap -p > %s' % name, timeout=60)
     print('screenshot', name)
@@ -105,8 +116,11 @@ def main():
             print('playlist labels:', [n['label'] for n in raw_nodes() if n['label']][:18])
 
     # Scrolled straight after the home shot: album art under the glass top bar is the Liquid Glass
-    # proof shot, and taking it here means no navigation can land it on the wrong screen.
+    # proof shot. The app restores its last route on launch, so tap the Home tab first or this lands
+    # on whatever screen the previous run left behind.
     if device_ok():
+        tap_bottom('Home')
+        time.sleep(2.0)
         sh('adb shell input swipe 160 560 160 180 400')
         time.sleep(2.5)
         shot('shot-07-home-scrolled.png')

@@ -35,8 +35,8 @@ fun AppBackdrop(modifier: Modifier = Modifier) {
     val dark = scheme.surface.luminance() < 0.5f
     val surface = scheme.surface
     // Colour strength: enough to read through the glass, never enough to fight the text.
-    val warm = scheme.primary.copy(alpha = if (dark) 0.30f else 0.22f)
-    val cool = scheme.tertiary.copy(alpha = if (dark) 0.22f else 0.16f)
+    val warm = scheme.primary.copy(alpha = if (dark) 0.55f else 0.40f)
+    val cool = scheme.tertiary.copy(alpha = if (dark) 0.40f else 0.30f)
     Box(
         modifier
             .fillMaxSize()
@@ -57,8 +57,8 @@ fun AppBackdrop(modifier: Modifier = Modifier) {
                 val settle =
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.55f to Color.Transparent,
-                        1f to surface.copy(alpha = 0.85f),
+                        0.45f to Color.Transparent,
+                        1f to surface.copy(alpha = 0.70f),
                     )
                 onDrawBehind {
                     drawRect(brush = topBloom)
