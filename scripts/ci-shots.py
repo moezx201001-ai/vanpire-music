@@ -157,19 +157,17 @@ def main():
         time.sleep(12.0)
         # The deep link starts playback and leaves us on the tab with a mini player; the full player
         # is one tap on that capsule, just above the floating navigation.
-        mini = None
-        for n in raw_nodes():
-            if 360 < n['y'] < 470 and (n['x2'] - n['x1']) > 120:
-                mini = n
+        # The mini player capsule sits above the floating navigation: its artwork is at the far left
+        # of the capsule, and tapping the text row does nothing. Tap the artwork, then prove the
+        # player opened by checking the list page title is gone.
+        before = [n['label'] for n in raw_nodes() if n['label']]
+        for spot in ((60, 465), (100, 465), (160, 465)):
+            sh('adb shell input tap %d %d' % spot)
+            time.sleep(3.0)
+            after = [n['label'] for n in raw_nodes() if n['label']]
+            print('after tap %s labels: %s' % (spot, after[:20]))
+            if after and not any('new & trending' in l.lower() for l in after):
                 break
-        if mini is not None:
-            sh('adb shell input tap %d %d' % (mini['x'], mini['y']))
-        else:
-            # No usable node: the mini player capsule sits just above the floating navigation.
-            print('no mini player node, tapping the capsule position')
-            sh('adb shell input tap 160 415')
-        time.sleep(4.0)
-        # Capture first, always: the picture is the evidence even when the check below fails.
         shot('shot-10-player.png')
         labels = [n['label'] for n in raw_nodes() if n['label']]
         print('player labels:', labels[:30])
