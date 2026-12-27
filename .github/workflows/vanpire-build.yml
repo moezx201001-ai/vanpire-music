@@ -138,6 +138,8 @@ jobs:
             screen-*.png
             shot-*.png
             gfxinfo*.txt
+            update-check-log.txt
+            shot-00-update-check.png
           if-no-files-found: warn
 
   # Publishes the APK the smoke job just proved launches, so the in-app updater has a stable source:

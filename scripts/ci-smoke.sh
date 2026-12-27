@@ -9,6 +9,27 @@ if [ -z "$APK" ]; then
   ls -la apk 2>/dev/null || true
   exit 1
 fi
+# Updater proof, once per build: install the previous published release, let it check for a newer
+# one, and record what it says. A build that cannot see its own update is a promise broken.
+echo "--- updater proof ---"
+PREV=$(curl -sf "https://api.github.com/repos/moezx201001-ai/vanpire-music/releases?per_page=2" \
+  | python3 -c 'import sys,json; r=json.load(sys.stdin); print(r[1]["assets"][0]["browser_download_url"] if len(r)>1 and r[1]["assets"] else "")' 2>/dev/null || true)
+if [ -n "$PREV" ]; then
+  echo "previous release: $PREV"
+  if curl -sfL "$PREV" -o prev.apk && adb install -r -t prev.apk; then
+    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+    sleep 25
+    adb exec-out screencap -p > shot-00-update-check.png || true
+    adb logcat -d | grep -iE "AppUpdate|update available|UPDATE_AVAILABLE|checkForUpdate" | tail -40 > update-check-log.txt || true
+    echo "--- update check log ---"; cat update-check-log.txt || true
+    adb shell am force-stop "$PKG" || true
+  else
+    echo "updater proof: could not install the previous release"
+  fi
+else
+  echo "updater proof: no previous release found"
+fi
+
 echo "installing $APK"
 adb install -r -t "$APK" || { echo "INSTALL FAILED"; exit 1; }
 adb logcat -c || true
@@ -35,7 +56,8 @@ if command -v python3 >/dev/null 2>&1; then
   # Fast screenshot pass first: home, library, playlist, both themes. The heavy driver that drags the
   # glass sliders and measures frames runs only when that pass finished quickly.
   START=$(date +%s)
-  python3 scripts/ci-shots.py || echo "shot pass reported a problem, continuing"
+  # A capture that could not take its shot is a failure, not a pass: the evidence is the point.
+  python3 scripts/ci-shots.py || { echo "SMOKE FAIL: the screenshot pass did not complete"; exit 1; }
   ELAPSED=$(( $(date +%s) - START ))
   echo "shot pass took ${ELAPSED}s"
   # The heavy driver (hundreds of uiautomator dumps on a software-rendered emulator) ran past the job
