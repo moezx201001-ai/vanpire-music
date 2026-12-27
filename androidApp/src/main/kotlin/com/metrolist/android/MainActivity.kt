@@ -128,6 +128,9 @@ class MainActivity : ComponentActivity() {
         const val ACTION_LASTFM = "com.metrolist.music.action.LASTFM"
         const val ACTION_OPEN_WIDGET_TARGET = "com.metrolist.music.action.OPEN_WIDGET_TARGET"
         const val EXTRA_WIDGET_TARGET_TYPE = "widget_target_type"
+        // Test hook: the screenshot pass sets this to capture the glass at either end of the
+        // transparency slider without walking the settings UI.
+        const val EXTRA_GLASS_TRANSPARENCY = "vanpire_glass_transparency"
         const val EXTRA_WIDGET_TARGET_ID = "widget_target_id"
     }
 
@@ -146,7 +149,19 @@ class MainActivity : ComponentActivity() {
 
     // Startup tracing must work before the debug Timber tree is installed.
     @SuppressLint("LogNotTimber")
+    /**
+     * Applies [EXTRA_GLASS_TRANSPARENCY] when the screenshot pass asks for a specific transparency,
+     * then drops it so a later cold start does not inherit the test value.
+     */
+    private fun applyGlassTransparencyOverride(intent: Intent?) {
+        val value = intent?.getIntExtra(EXTRA_GLASS_TRANSPARENCY, -1) ?: -1
+        if (value !in 0..100) return
+        com.metrolist.shared.settings.Settings.shared.glassTransparency = value.toFloat()
+        intent?.removeExtra(EXTRA_GLASS_TRANSPARENCY)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        applyGlassTransparencyOverride(intent)
         val app = application as App
         val recovery = app.recovery
         val startedAt = SystemClock.elapsedRealtime()
@@ -392,6 +407,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        applyGlassTransparencyOverride(intent)
         incomingPlaybackSong?.cancel()
         incomingPlaybackSong = null
         setIntent(intent)

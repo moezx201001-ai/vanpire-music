@@ -132,6 +132,14 @@ def main():
         shot('shot-07-home-scrolled.png')
         sh('adb shell input swipe 160 180 160 560 300')
         time.sleep(1.5)
+        # The other end of the transparency slider, same screen, so the two are comparable.
+        sh('adb shell am start -n %s/com.metrolist.android.MainActivity --ei vanpire_glass_transparency 100' % PKG)
+        time.sleep(3.0)
+        sh('adb shell input swipe 160 560 160 180 400')
+        time.sleep(2.0)
+        shot('shot-09-home-scrolled-clear.png')
+        sh('adb shell am start -n %s/com.metrolist.android.MainActivity --ei vanpire_glass_transparency 45' % PKG)
+        time.sleep(2.0)
     else:
         print('scrolled pass skipped: device not answering')
 
