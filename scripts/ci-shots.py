@@ -74,7 +74,7 @@ def main():
     shot('shot-01-launch.png')
 
     # Onboarding, bounded.
-    for _ in range(8):
+    for _ in range(4):
         labels = [n['label'].lower() for n in raw_nodes() if n['label']]
         if any(x in labels for x in ('home', 'search', 'library')):
             break
@@ -85,13 +85,6 @@ def main():
 
     shot('shot-02-home.png')
     print('home labels:', [n['label'] for n in raw_nodes() if n['label']][:18])
-
-    # Scrolled so album art sits behind the glass top bar: this is the Liquid Glass proof shot.
-    sh('adb shell input swipe 160 560 160 180 400')
-    time.sleep(2.0)
-    shot('shot-07-home-scrolled.png')
-    sh('adb shell input swipe 160 180 160 560 300')
-    time.sleep(1.5)
 
     if tap_one(['Library']):
         time.sleep(2.0)
@@ -108,6 +101,17 @@ def main():
             time.sleep(3.0)
             shot('shot-04-playlist.png')
             print('playlist labels:', [n['label'] for n in raw_nodes() if n['label']][:18])
+
+    # Scrolled home last, so a slow or wedged device cannot cost the shots above: album art under the
+    # glass top bar is the Liquid Glass proof shot.
+    if device_ok():
+        sh('adb shell input keyevent KEYCODE_BACK')
+        time.sleep(1.0)
+        sh('adb shell input swipe 160 560 160 180 400')
+        time.sleep(2.5)
+        shot('shot-07-home-scrolled.png')
+    else:
+        print('scrolled pass skipped: device not answering')
 
     # Dark, only if the device still answers after the system switch.
     sh('adb shell cmd uimode night yes')
