@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Fast screenshot pass: home, library and a playlist, in light and (if the device allows) dark.
+
+This exists because the full driver makes hundreds of uiautomator dumps and on a software-rendered
+emulator that ran past the job timeout four times in a row. Everything here is bounded: a handful of
+dumps, no slider dragging, no playback, and the dark pass is skipped the moment the device stops
+answering.
+"""
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+PKG = 'com.vanpire.music'
+
+
+def sh(cmd, timeout=45):
+    try:
+        return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout).stdout
+    except subprocess.TimeoutExpired:
+        print('timeout:', cmd)
+        return ''
+
+
+def raw_nodes():
+    sh('adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1')
+    xml = sh('adb shell cat /sdcard/ui.xml')
+    out = []
+    try:
+        root = ET.fromstring(xml)
+    except Exception:
+        return out
+    for n in root.iter('node'):
+        text = (n.get('text') or '').strip()
+        desc = (n.get('content-desc') or '').strip()
+        m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', n.get('bounds') or '')
+        if not m:
+            continue
+        x1, y1, x2, y2 = map(int, m.groups())
+        out.append({'label': text or desc, 'x': (x1 + x2) // 2, 'y': (y1 + y2) // 2,
+                    'x1': x1, 'y1': y1, 'x2': x2, 'y2': y2, 'clickable': n.get('clickable') or ''})
+    return out
+
+
+def tap_one(candidates, tries=3):
+    """One dump, then tap the best match. No polling loop: dumps are the expensive part."""
+    for _ in range(tries):
+        nodes = [n for n in raw_nodes() if n['label']]
+        for want in candidates:
+            for n in nodes:
+                if n['label'].lower() == want.lower():
+                    print('tap %r' % n['label'])
+                    sh('adb shell input tap %d %d' % (n['x'], n['y']))
+                    time.sleep(2.0)
+                    return True
+        time.sleep(1.0)
+    print('no match for', candidates)
+    return False
+
+
+def shot(name):
+    sh('adb exec-out screencap -p > %s' % name, timeout=60)
+    print('screenshot', name)
+
+
+def device_ok():
+    return 'ok' in sh('adb shell echo ok', timeout=20)
+
+
+def main():
+    sh('adb shell monkey -p %s -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1' % PKG)
+    time.sleep(10)
+    shot('shot-01-launch.png')
+
+    # Onboarding, bounded.
+    for _ in range(8):
+        labels = [n['label'].lower() for n in raw_nodes() if n['label']]
+        if any(x in labels for x in ('home', 'search', 'library')):
+            break
+        if not tap_one(['Begin setup', 'Get started', 'No', 'Not now', 'Skip', 'Next', 'Continue',
+                        "Don't allow", 'Deny', 'Done', 'Finish', 'Allow']):
+            break
+        time.sleep(1.5)
+
+    shot('shot-02-home.png')
+    print('home labels:', [n['label'] for n in raw_nodes() if n['label']][:18])
+
+    if tap_one(['Library']):
+        time.sleep(2.0)
+        shot('shot-03-library.png')
+        print('library labels:', [n['label'] for n in raw_nodes() if n['label']][:18])
+        # The first playlist or album tile on the page.
+        tile = None
+        for n in raw_nodes():
+            if n['clickable'] == 'true' and 200 < n['y'] < 520 and (n['x2'] - n['x1']) > 60:
+                tile = n
+                break
+        if tile:
+            sh('adb shell input tap %d %d' % (tile['x'], tile['y']))
+            time.sleep(3.0)
+            shot('shot-04-playlist.png')
+            print('playlist labels:', [n['label'] for n in raw_nodes() if n['label']][:18])
+
+    # Dark, only if the device still answers after the system switch.
+    sh('adb shell cmd uimode night yes')
+    time.sleep(3)
+    if not device_ok():
+        print('dark pass: device unresponsive after night mode, skipped')
+        return
+    sh('adb shell am force-stop %s' % PKG)
+    time.sleep(1)
+    sh('adb shell monkey -p %s -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1' % PKG)
+    time.sleep(10)
+    shot('shot-05-dark-home.png')
+    if tap_one(['Library']):
+        time.sleep(2.0)
+        shot('shot-06-dark-library.png')
+    print('dark labels:', [n['label'] for n in raw_nodes() if n['label']][:18])
+
+
+if __name__ == '__main__':
+    main()
+    sys.exit(0)

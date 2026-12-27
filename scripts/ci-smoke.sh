@@ -32,7 +32,17 @@ fi
 echo "SMOKE PASS: launched"
 
 if command -v python3 >/dev/null 2>&1; then
-  python3 scripts/ci-drive.py || echo "driver reported a problem, continuing"
+  # Fast screenshot pass first: home, library, playlist, both themes. The heavy driver that drags the
+  # glass sliders and measures frames runs only when that pass finished quickly.
+  START=$(date +%s)
+  python3 scripts/ci-shots.py || echo "shot pass reported a problem, continuing"
+  ELAPSED=$(( $(date +%s) - START ))
+  echo "shot pass took ${ELAPSED}s"
+  if [ "$ELAPSED" -lt 240 ]; then
+    python3 scripts/ci-drive.py || echo "driver reported a problem, continuing"
+  else
+    echo "shot pass was slow (${ELAPSED}s), skipping the heavy driver this run"
+  fi
   adb logcat -d > smoke-logcat-after.txt 2>/dev/null || true
   if grep -q "FATAL EXCEPTION" smoke-logcat-after.txt; then
     echo "SMOKE FAIL: FATAL EXCEPTION while driving the UI"
