@@ -120,9 +120,10 @@ private fun <T> FloatingNavigationBar(
             shadowElevation = 0.dp,
         ) {
             Row(
-                // Equal shares of the capsule, so every label gets the same room and none is clipped.
+                // No weights: each tab takes the width it needs and the row spreads them evenly.
+                // Weights were what pushed the last tab past the capsule's edge.
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 pillItems.forEach { item ->
@@ -130,14 +131,7 @@ private fun <T> FloatingNavigationBar(
                         item = item,
                         selected = item.key == selectedKey,
                         onClick = { onSelect(item.key) },
-                        // The selected tab measures at its natural width so its label can never be
-                        // clipped at any font scale; the icon-only tabs share what is left.
-                        modifier =
-                            if (item.key == selectedKey) {
-                                Modifier.wrapContentWidth().then(itemModifier(item.key))
-                            } else {
-                                Modifier.weight(1f).then(itemModifier(item.key))
-                            },
+                        modifier = Modifier.wrapContentWidth().then(itemModifier(item.key)),
                     )
                 }
             }
