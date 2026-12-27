@@ -235,6 +235,11 @@ object AppUpdateManager {
         }
 
         val cached = withContext(Dispatchers.IO) { cachedAvailableRelease() }
+        android.util.Log.i(
+            "AppUpdate",
+            "check resolved: installed=${currentVersion} available=${cached?.version ?: "none"} " +
+                "cached=${cached != null} networkEnabled=$networkEnabled due=$checkIsDue",
+        )
         // A background download, playback-paused update, or notification-restored install failure must survive a startup check.
         when (val active = mutableState.value) {
             is AppUpdateState.Downloading -> if (active.release.updateKey == cached?.updateKey) return cached

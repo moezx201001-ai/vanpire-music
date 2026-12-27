@@ -288,10 +288,11 @@ android {
         create("standard") {
             dimension = "store"
         }
-        // The free build ships without Sentry, the in-app updater or install permissions.
+        // The free build ships without Sentry, but keeps the in-app updater: this is the build that
+        // goes to the phone, and it updates itself from this project's own releases.
         create("foss") {
             dimension = "store"
-            buildConfigField("Boolean", "UPDATER_ENABLED", "false")
+            buildConfigField("Boolean", "UPDATER_ENABLED", "true")
         }
     }
 
