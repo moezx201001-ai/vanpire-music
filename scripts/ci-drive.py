@@ -267,24 +267,43 @@ def to_dark_theme():
 
 
 def dark_pass():
-    """Same surfaces on the dark theme: home with the pill, and the now-playing sheet.
+    """Same two surfaces on the dark theme: home with the pill, and the now-playing sheet.
 
-    The pill is tapped at a fixed point just above the nav bar: matching it through the hierarchy
-    missed on the dark home screen, which is why an earlier run captured the home screen twice.
+    A fixed tap coordinate missed twice - once landing on the search field - so this relaunches the
+    app to a known state, dismisses the keyboard, and finds the pill through the hierarchy.
     """
     if not to_dark_theme():
         return
+    sh('adb shell input keyevent 4')
+    time.sleep(1.0)
     tap(['Home'], timeout=8)
     time.sleep(2.0)
+    if 'Speed dial' not in labels():
+        print('dark pass: not on home, relaunching')
+        sh('adb shell am force-stop %s' % PKG)
+        time.sleep(1)
+        sh('adb shell monkey -p %s -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1' % PKG)
+        time.sleep(10)
     shot('screen-20-dark-home.png')
-    sh('adb shell input tap 160 585')
-    time.sleep(4.5)
+    print('dark home labels:', labels()[:16])
+
+    hit = None
+    for n in raw_nodes():
+        if n['clickable'] == 'true' and n['y1'] >= 520 and n['y2'] <= 640 and (n['x2'] - n['x1']) >= 180:
+            if hit is None or (n['x2'] - n['x1']) > (hit['x2'] - hit['x1']):
+                hit = n
+    if hit:
+        print('dark pass: tapping pill at %d,%d width %d' % (hit['x1'] + 40, hit['y'], hit['x2'] - hit['x1']))
+        sh('adb shell input tap %d %d' % (hit['x1'] + 40, hit['y']))
+        time.sleep(4.5)
+    else:
+        print('dark pass: no pill found in the hierarchy')
     shot('screen-21-dark-sheet.png')
     print('dark sheet labels:', labels()[:20])
-    tap(['Collapse', 'Close', 'Back'], timeout=5)
+    tap(['Collapse', 'Close'], timeout=5)
     time.sleep(2.0)
     shot('screen-22-dark-pill.png')
-    print('dark pill labels:', labels()[:20])
+    print('dark pill labels:', labels()[:16])
 
 
 def measure(tag):
