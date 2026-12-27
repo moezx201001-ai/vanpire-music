@@ -139,7 +139,9 @@ fun ExpressiveMiniPlayer(
     val haptics = rememberMetrolistHaptics()
     val scheme = MaterialTheme.colorScheme
     val containerColor = scheme.primaryContainer
-    val onContainer = scheme.onPrimaryContainer
+    // The pill is a neutral glass pane, so its ink follows the theme's onSurface rather than the
+    // accent container's content colour, which is what made the artist line orange on a dark theme.
+    val onContainer = scheme.onSurface
     val artworkShape = if (settings.expressiveMiniPlayerCookieArtwork) currentSongArtworkShape() else CircleShape
     val marquee = rememberTrackMarquee(song.id, active, 3_000L)
     val layoutDirection = LocalLayoutDirection.current
@@ -327,8 +329,8 @@ fun ExpressiveMiniPlayer(
                                     ExpressiveMiniButton(
                                         icon = MetrolistIcons.Rounded.SkipPrevious,
                                         description = stringResource(Res.string.previous),
-                                        background = scheme.onPrimary,
-                                        tint = scheme.primary,
+                                        background = scheme.onSurface.copy(alpha = 0.14f),
+                                        tint = scheme.onSurface,
                                         enabled = canSkipPrevious,
                                         onClick = onSkipPrevious,
                                     )
@@ -353,8 +355,8 @@ fun ExpressiveMiniPlayer(
                                     ExpressiveMiniButton(
                                         icon = MetrolistIcons.Rounded.SkipNext,
                                         description = stringResource(Res.string.next),
-                                        background = scheme.onPrimary,
-                                        tint = scheme.primary,
+                                        background = scheme.onSurface.copy(alpha = 0.14f),
+                                        tint = scheme.onSurface,
                                         enabled = canSkipNext,
                                         onClick = onSkipNext,
                                     )
@@ -364,8 +366,8 @@ fun ExpressiveMiniPlayer(
                                     ExpressiveMiniButton(
                                         icon = MetrolistIcons.AutoMirrored.Outlined.PlaylistAdd,
                                         description = stringResource(Res.string.add_to_playlist),
-                                        background = scheme.onPrimary,
-                                        tint = scheme.primary,
+                                        background = scheme.onSurface.copy(alpha = 0.14f),
+                                        tint = scheme.onSurface,
                                         enabled = onAddToPlaylist != null,
                                         onClick = {
                                             haptics.perform(HapticEvent.PRESS)
@@ -390,8 +392,8 @@ fun ExpressiveMiniPlayer(
                                                     Res.string.mini_player_subscribe_artist
                                                 },
                                             ),
-                                        background = scheme.onPrimary,
-                                        tint = scheme.primary,
+                                        background = scheme.onSurface.copy(alpha = 0.14f),
+                                        tint = scheme.onSurface,
                                         enabled = onSubscribeToggle != null,
                                         onClick = {
                                             haptics.toggle(!isArtistSubscribed)
@@ -407,8 +409,8 @@ fun ExpressiveMiniPlayer(
                                             stringResource(
                                                 if (isLiked) Res.string.remove_from_favorites else Res.string.add_to_favorites,
                                             ),
-                                        background = scheme.onPrimary,
-                                        tint = if (isLiked) scheme.error else scheme.primary,
+                                        background = scheme.onSurface.copy(alpha = 0.14f),
+                                        tint = if (isLiked) scheme.error else scheme.onSurface,
                                         enabled = onLike != null,
                                         onClick = {
                                             haptics.toggle(!isLiked)

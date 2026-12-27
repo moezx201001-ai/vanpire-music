@@ -267,24 +267,25 @@ def to_dark_theme():
 
 
 def dark_pass():
-    """Same two surfaces on the dark theme: home with the pill, and the now-playing sheet."""
+    """Same surfaces on the dark theme: home with the pill, and the now-playing sheet.
+
+    The pill is tapped at a fixed point just above the nav bar: matching it through the hierarchy
+    missed on the dark home screen, which is why an earlier run captured the home screen twice.
+    """
     if not to_dark_theme():
         return
     tap(['Home'], timeout=8)
     time.sleep(2.0)
     shot('screen-20-dark-home.png')
-    hit = None
-    for n in raw_nodes():
-        if n['clickable'] == 'true' and n['y1'] >= 540 and n['y2'] <= 640 and (n['x2'] - n['x1']) >= 240:
-            hit = n
-    if hit:
-        sh('adb shell input tap %d %d' % (hit['x1'] + 55, hit['y']))
-        time.sleep(4)
+    sh('adb shell input tap 160 585')
+    time.sleep(4.5)
     shot('screen-21-dark-sheet.png')
     print('dark sheet labels:', labels()[:20])
-    tap(['Collapse'], timeout=5)
-    time.sleep(1.5)
+    tap(['Collapse', 'Close', 'Back'], timeout=5)
+    time.sleep(2.0)
     shot('screen-22-dark-pill.png')
+    print('dark pill labels:', labels()[:20])
+
 
 def measure(tag):
     """Scroll the library list and read the renderer's own frame stats for that scroll."""
