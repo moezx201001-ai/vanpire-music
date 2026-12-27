@@ -18,9 +18,12 @@ if [ -n "$PREV" ]; then
   echo "previous release: $PREV"
   if curl -sfL "$PREV" -o prev.apk && adb install -r -t prev.apk; then
     adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-    sleep 25
+    sleep 20
+    # The check runs when the Updates screen opens, and that screen is reachable by this action.
+    adb shell am start -a com.metrolist.music.action.UPDATES -n "$PKG/com.metrolist.android.MainActivity" >/dev/null 2>&1 || true
+    sleep 12
     adb exec-out screencap -p > shot-00-update-check.png || true
-    adb logcat -d | grep -iE "AppUpdate|update available|UPDATE_AVAILABLE|checkForUpdate" | tail -40 > update-check-log.txt || true
+    adb logcat -d | grep -iE "AppUpdate|update|version" | grep -viE "WifiService|channel list|updateLocked" | tail -40 > update-check-log.txt || true
     echo "--- update check log ---"; cat update-check-log.txt || true
     adb shell am force-stop "$PKG" || true
   else

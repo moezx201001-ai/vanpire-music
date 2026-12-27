@@ -156,15 +156,24 @@ def main():
         tap_bottom('Home')
         time.sleep(1.5)
         # The emulator screen is 320x640: the speed dial grid sits around y 330-600.
-        tiles = [n for n in raw_nodes() if n['clickable'] == 'true' and 300 < n['y'] < 600 and (n['x2'] - n['x1']) > 60]
+        tiles = [n for n in raw_nodes() if n['clickable'] == 'true' and 330 < n['y'] < 600 and (n['x2'] - n['x1']) > 60]
         if not tiles:
             # A missing screenshot must never look like a pass.
             print('FAIL: no speed dial tile on screen for the player capture')
             sys.exit(2)
+        # Not the first tile: that one is Liked songs, which is empty on a fresh install.
+        tile = tiles[min(1, len(tiles) - 1)]
         if tiles:
-            sh('adb shell input tap %d %d' % (tiles[0]['x'], tiles[0]['y']))
-            time.sleep(3.5)
-            rows = [n for n in raw_nodes() if n['clickable'] == 'true' and 200 < n['y'] < 600 and n['label']]
+            sh('adb shell input tap %d %d' % (tile['x'], tile['y']))
+            time.sleep(4.5)
+            # Song rows carry a title; filter out the toolbar and the chips by requiring a label
+            # that is not one of the known controls.
+            skip = {'date added', 'reorder', 'search', 'play', 'shuffle', 'library', 'home'}
+            rows = [
+                n for n in raw_nodes()
+                if n['clickable'] == 'true' and 200 < n['y'] < 600 and n['label']
+                and n['label'].strip().lower() not in skip and len(n['label']) > 3
+            ]
             if not rows:
                 print('FAIL: no song row on screen for the player capture')
                 sys.exit(2)
