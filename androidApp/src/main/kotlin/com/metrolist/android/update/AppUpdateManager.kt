@@ -332,6 +332,13 @@ object AppUpdateManager {
                                 isNewNightly(nightly, confirm = !crashRecovery)
                         }
                     if (!crashRecovery) Settings.shared.cachedAvailableUpdateJson = update?.let { json.encodeToString(it) }.orEmpty()
+                    // The network path logs its own resolution, so a smoke run can tell a real check
+                    // from the throttled early return above.
+                    android.util.Log.i(
+                        "AppUpdate",
+                        "check network: installed=${currentVersion} available=${update?.version ?: "none"} " +
+                            "releases=${publicReleases.size}",
+                    )
                     val nextState = if (update == null) AppUpdateState.UpToDate(now) else AppUpdateState.Available(update)
                     if (preserveInstallError) {
                         if (!mutableState.compareAndSet(AppUpdateState.Checking, nextState)) return@withLock update
@@ -340,7 +347,8 @@ object AppUpdateManager {
                     }
                     if (update != null && notify && !crashRecovery) notifyAvailable(context, update)
                     update
-                }.getOrElse {
+                }.getOrElse { failure ->
+                    android.util.Log.w("AppUpdate", "check network failed: ${failure.javaClass.simpleName}: ${failure.message}")
                     val cached = if (crashRecovery) null else cachedAvailableRelease()
                     val nextState = cached?.let(AppUpdateState::Available) ?: AppUpdateState.Error(UpdateFailure.CHECK)
                     if (preserveInstallError) {
