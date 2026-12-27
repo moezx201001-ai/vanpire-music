@@ -131,6 +131,7 @@ class MainActivity : ComponentActivity() {
         // Test hook: the screenshot pass sets this to capture the glass at either end of the
         // transparency slider without walking the settings UI.
         const val EXTRA_GLASS_TRANSPARENCY = "vanpire_glass_transparency"
+        const val EXTRA_LYRICS_LIST = "vanpire_lyrics_list"
         const val EXTRA_WIDGET_TARGET_ID = "widget_target_id"
     }
 
@@ -155,9 +156,16 @@ class MainActivity : ComponentActivity() {
      */
     private fun applyGlassTransparencyOverride(intent: Intent?) {
         val value = intent?.getIntExtra(EXTRA_GLASS_TRANSPARENCY, -1) ?: -1
-        if (value !in 0..100) return
-        com.metrolist.shared.settings.Settings.shared.glassTransparency = value.toFloat()
-        intent?.removeExtra(EXTRA_GLASS_TRANSPARENCY)
+        if (value in 0..100) {
+            com.metrolist.shared.settings.Settings.shared.glassTransparency = value.toFloat()
+            intent?.removeExtra(EXTRA_GLASS_TRANSPARENCY)
+        }
+        // Same hook for the lyrics layout, so the screenshot pass can capture both modes.
+        val listLayout = intent?.getIntExtra(EXTRA_LYRICS_LIST, -1) ?: -1
+        if (listLayout in 0..1) {
+            com.metrolist.shared.settings.Settings.shared.lyricsListView = listLayout == 1
+            intent?.removeExtra(EXTRA_LYRICS_LIST)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

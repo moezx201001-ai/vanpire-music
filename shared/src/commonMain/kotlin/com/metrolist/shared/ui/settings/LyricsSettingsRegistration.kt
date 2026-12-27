@@ -121,6 +121,12 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
                 checked = settings.lyricsClickToSeek,
             ) { settings.lyricsClickToSeek = it }
             switch(
+                id = "lyricsListView",
+                title = "List layout",
+                description = "Show every lyric line the same size in a list, with the playing line marked, instead of the synced scrolling view.",
+                checked = settings.lyricsListView,
+            ) { settings.lyricsListView = it }
+            switch(
                 id = "lyricsAutoScroll",
                 title = stringResource(Res.string.lyrics_auto_scroll),
                 description = stringResource(Res.string.lyrics_auto_scroll_desc),
