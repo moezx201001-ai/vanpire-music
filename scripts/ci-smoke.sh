@@ -15,8 +15,19 @@ echo "--- updater proof ---"
 # Installs the newest release that is NOT the one this run will publish, so the installed version is
 # older than a published release and the check has something to offer. Best effort: it prints a loud
 # verdict but does not fail the job, because the release must not hinge on this probe.
-PREV=$(curl -sf "https://api.github.com/repos/moezx201001-ai/vanpire-music/releases?per_page=2" \
-  | python3 -c 'import sys,json; r=json.load(sys.stdin); print(r[1]["assets"][0]["browser_download_url"] if len(r)>1 and r[1]["assets"] else "")' 2>/dev/null || true)
+# Anonymous API calls from a shared runner get rate limited, which looked exactly like "no previous
+# release" and made the probe useless. Use the job token when it is there.
+RELEASES_API="https://api.github.com/repos/moezx201001-ai/vanpire-music/releases?per_page=5"
+if [ -n "${GH_TOKEN:-}" ]; then
+  RELEASES_JSON=$(curl -sf -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$RELEASES_API" || true)
+else
+  RELEASES_JSON=$(curl -sf -H "Accept: application/vnd.github+json" "$RELEASES_API" || true)
+fi
+PREV=$(printf '%s' "$RELEASES_JSON" \
+  | python3 -c 'import sys,json
+try: r=json.load(sys.stdin)
+except Exception: r=[]
+print(r[1]["assets"][0]["browser_download_url"] if len(r)>1 and r[1].get("assets") else "")' 2>/dev/null || true)
 UPDATER_VERDICT="UPDATER PROOF: FAIL (not run)"
 : > update-check-log.txt
 if [ -n "$PREV" ]; then
@@ -34,7 +45,7 @@ if [ -n "$PREV" ]; then
     UPDATER_VERDICT="UPDATER PROOF: FAIL (could not install the previous release)"
   fi
 else
-  UPDATER_VERDICT="UPDATER PROOF: FAIL (no previous release found)"
+  UPDATER_VERDICT="UPDATER PROOF: FAIL (no previous release found; release list bytes=${#RELEASES_JSON})"
 fi
 echo "$UPDATER_VERDICT"
 echo "$UPDATER_VERDICT" >> update-check-log.txt
