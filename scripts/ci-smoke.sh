@@ -24,12 +24,8 @@ if [ -n "$PREV" ]; then
   adb uninstall "$PKG" >/dev/null 2>&1 || true
   if curl -sfL "$PREV" -o prev.apk && adb install -t prev.apk; then
     adb logcat -c || true
-    adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-    sleep 25
-    # The check runs when the Updates screen opens, and that screen is reachable by this action.
-    adb shell am start -a com.metrolist.music.action.UPDATES -n "$PKG/com.metrolist.android.MainActivity" >/dev/null 2>&1 || true
-    sleep 15
-    adb exec-out screencap -p > shot-00-update-check.png || true
+    # The check does not run until first-run setup is done, so the probe walks through it first.
+    python3 scripts/ci-updater-probe.py 2>&1 | tail -12 || true
     adb logcat -d | grep -E "AppUpdate" | tail -20 > update-check-log.txt || true
     echo "--- update check log ---"; cat update-check-log.txt || true
     UPDATER_VERDICT=$(python3 scripts/ci-updater-verdict.py update-check-log.txt 2>/dev/null || echo "UPDATER PROOF: FAIL (verdict script errored)")
