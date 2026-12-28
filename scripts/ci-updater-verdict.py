@@ -14,6 +14,10 @@ except OSError:
     pass
 
 net = [l for l in lines if "check network:" in l]
+failed = [l for l in lines if "check network failed:" in l]
+if not net and failed:
+    print("UPDATER PROOF: FAIL (the check reached GitHub and failed: " + failed[-1].split("AppUpdate:")[-1].strip() + ")")
+    sys.exit(0)
 if not net:
     throttled = [l for l in lines if "due=false" in l]
     if throttled:
