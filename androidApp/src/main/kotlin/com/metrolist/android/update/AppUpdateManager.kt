@@ -78,7 +78,15 @@ data class GitHubRelease(
                         BLOCKED_APK_MARKERS.none { marker -> asset.name.contains(marker, ignoreCase = true) }
                 }
             val preferredNames =
-                PREFERRED_APK_NAMES + listOf("metrolist-android-$version.apk", "metrolist-android-$version-universal.apk")
+                PREFERRED_APK_NAMES +
+                listOf(
+                    "metrolist-android-$version.apk",
+                    "metrolist-android-$version-universal.apk",
+                    // This fork publishes its releases as vanpire-<version>.apk; without this the
+                    // release is offered and then refused with "no compatible APK".
+                    "vanpire-$version.apk",
+                    "vanpire.apk",
+                )
             return preferredNames.firstNotNullOfOrNull { preferred ->
                 candidates.singleOrNull { it.name.equals(preferred, ignoreCase = true) }
             }

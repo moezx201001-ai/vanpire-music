@@ -169,9 +169,13 @@ jobs:
           APK=$(ls apk/*.apk | head -1)
           TAG="v14.2.${GITHUB_RUN_NUMBER}"
           OUT="vanpire-14.2.${GITHUB_RUN_NUMBER}.apk"
+          # The updater matches a fixed set of asset names; publish under that name too so any
+          # installed build can install this release, whatever the human-facing name is.
+          UPD="metrolist-android-14.2.${GITHUB_RUN_NUMBER}.apk"
           cp "$APK" "$OUT"
-          echo "publishing $OUT as $TAG"
-          gh release create "$TAG" "$OUT" \
+          cp "$APK" "$UPD"
+          echo "publishing $OUT and $UPD as $TAG"
+          gh release create "$TAG" "$OUT" "$UPD" \
             --title "vanpire build ${GITHUB_RUN_NUMBER}" \
             --notes "Signed release APK from commit ${GITHUB_SHA}. Install over a previous vanpire build; Android keeps the existing app data." \
             --latest
